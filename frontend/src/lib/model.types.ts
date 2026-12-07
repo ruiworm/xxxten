@@ -10,6 +10,14 @@ export type ProviderType = string;
 /** 任务类型 */
 export type TaskType = "llm" | "embedding" | "rerank";
 
+/**
+ * 思考模式。
+ *
+ * 空字符串表示跟随模型默认行为，不下发任何开关字段；`on` / `off` 会按
+ * 供应商翻译成各自认识的字段（不同厂商键名不同）。
+ */
+export type ThinkingMode = "" | "on" | "off";
+
 export type ReasoningEffort = "auto" | "low" | "medium" | "high" | "xhigh" | "max";
 
 /** 模型服务提供商 */
@@ -127,6 +135,8 @@ export interface Model {
   presencePenalty: number | null;
   repetitionPenalty: number | null;
   maxTokens: number | null;
+  thinking: ThinkingMode;
+  extraParams: string;
   contextLength: number;
   inputPrice: number;
   outputPrice: number;
@@ -155,6 +165,8 @@ export interface ModelResponse {
   presence_penalty: number | null;
   repetition_penalty: number | null;
   max_tokens: number | null;
+  thinking: ThinkingMode;
+  extra_params: string;
   context_length: number;
   input_price: number;
   output_price: number;
@@ -182,6 +194,8 @@ export interface ModelCreateRequest {
   presence_penalty?: number | null;
   repetition_penalty?: number | null;
   max_tokens?: number | null;
+  thinking?: ThinkingMode;
+  extra_params?: string;
   context_length?: number | null;
   input_price?: number | null;
   output_price?: number | null;
@@ -206,6 +220,8 @@ export interface ModelUpdateRequest {
   presence_penalty?: number | null;
   repetition_penalty?: number | null;
   max_tokens?: number | null;
+  thinking?: ThinkingMode;
+  extra_params?: string;
   context_length?: number | null;
   input_price?: number | null;
   output_price?: number | null;

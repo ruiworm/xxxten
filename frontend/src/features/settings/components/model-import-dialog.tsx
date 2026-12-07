@@ -16,21 +16,15 @@ import { useTranslation } from "react-i18next";
 
 import { Spinner } from "@/components";
 import { toast } from "@/components/toast";
-import type {
-  AvailableModel,
-  Model,
-  ModelCreateRequest,
-  ModelProvider,
-} from "@/lib/model.types";
+import type { AvailableModel, Model, ModelProvider } from "@/lib/model.types";
 
+import { buildModelPayload, mergeCatalogMeta, preselectModels } from "../lib/model-import";
 import {
   createModel,
   fetchModelProviderCatalogModels,
   fetchProviderModels,
 } from "../lib/model-api";
 
-/** 与手动建表单保持一致的兜底上下文长度：低于 32K 会让 Agent 单轮直接溢出。 */
-const DEFAULT_CONTEXT_LENGTH = 32768;
 const PRESELECT_LIMIT = 3;
 
 interface ModelImportDialogProps {
@@ -93,25 +87,8 @@ export function ModelImportDialog({
         }
       }
 
-      const catalogById = new Map(catalog.map((model) => [model.id, model]));
-      const mergeMeta = (model: AvailableModel): AvailableModel => {
-        const meta = catalogById.get(model.id);
-        if (!meta) return model;
-        return {
-          ...model,
-          contextWindow: model.contextWindow ?? meta.contextWindow ?? null,
-          inputPricePerMillion: model.inputPricePerMillion ?? meta.inputPricePerMillion ?? null,
-          outputPricePerMillion: model.outputPricePerMillion ?? meta.outputPricePerMillion ?? null,
-          cacheReadPricePerMillion:
-            model.cacheReadPricePerMillion ?? meta.cacheReadPricePerMillion ?? null,
-          cacheWritePricePerMillion:
-            model.cacheWritePricePerMillion ?? meta.cacheWritePricePerMillion ?? null,
-          toolCall: model.toolCall ?? meta.toolCall ?? null,
-        };
-      };
-
       if (remote.length > 0) {
-        return { models: remote.map(mergeMeta), usedRemote: true };
+        return { models: mergeCatalogMeta(remote, catalog), usedRemote: true };
       }
       return { models: catalog, usedRemote: false };
     },
@@ -140,18 +117,15 @@ export function ModelImportDialog({
     );
   }, [data, keyword]);
 
-  // 打开时预选：优先「声明支持工具调用」的模型，没有该元数据就退化为前几个
+  // 打开时预选：工具调用优先，其次取前几个
   useEffect(() => {
     if (!open) {
       setSelected(new Set());
       setKeyword("");
       return;
     }
-    const list = (data?.models ?? []).filter((model) => !existingIds.has(model.id));
-    if (list.length === 0) return;
-    const toolCapable = list.filter((model) => model.toolCall === true);
-    const preferred = toolCapable.length > 0 ? toolCapable : list;
-    setSelected(new Set(preferred.slice(0, PRESELECT_LIMIT).map((model) => model.id)));
+    const ids = preselectModels(data?.models ?? [], existingIds, PRESELECT_LIMIT);
+    if (ids.length > 0) setSelected(new Set(ids));
   }, [open, data, existingIds]);
 
   const toggle = useCallback((modelId: string) => {
@@ -178,31 +152,8 @@ export function ModelImportDialog({
         const model = byId.get(modelId);
         if (!model) continue;
 
-        const payload: ModelCreateRequest = {
-          name: model.name || model.id,
-          provider_id: connection.id,
-          model_id: model.id,
-          task_type: model.taskType ?? "llm",
-          remark: "",
-          temperature: 1,
-          top_p: 1,
-          top_k: 0,
-          min_p: 0,
-          top_a: 0,
-          frequency_penalty: 0,
-          presence_penalty: 0,
-          repetition_penalty: 1,
-          max_tokens: null,
-          context_length: model.contextWindow ?? DEFAULT_CONTEXT_LENGTH,
-          input_price: model.inputPricePerMillion ?? 0,
-          output_price: model.outputPricePerMillion ?? 0,
-          cache_read_price: model.cacheReadPricePerMillion ?? 0,
-          cache_write_price: model.cacheWritePricePerMillion ?? 0,
-          dimensions: null,
-        };
-
         try {
-          await createModel(payload);
+          await createModel(buildModelPayload(model, connection.id));
           created += 1;
         } catch {
           // 单个失败不影响其余，计入跳过数

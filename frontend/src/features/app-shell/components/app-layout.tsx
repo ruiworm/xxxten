@@ -5,6 +5,7 @@ import { AssistantSidebar } from "@/features/assistant";
 import type { AssistantSidebarHandle } from "@/features/assistant";
 import { SettingsDialog } from "@/features/settings";
 import type { SettingsDialogRoute } from "@/features/settings/lib/settings-route";
+import { publishDesktopAssistantAvailability } from "@/lib/desktop-appearance-bridge";
 import type { ThemeMode, ThemeSettings } from "@/lib/theme";
 
 import { AppShellContext } from "./app-shell-context";
@@ -80,6 +81,15 @@ export function AppLayout({
   const clearAssistantSidebarHost = useCallback((id: string) => {
     setAssistantSidebarHost((current) => clearAssistantSidebarHostState(current, id));
   }, []);
+
+  /**
+   * 标题栏右侧的 AI 开关只在当前页面真的挂了对话面板时才显示。
+   * 项目库、仪表盘、提示词这些页面没有宿主，按钮点了没反应，直接隐藏。
+   */
+  const hasAssistantSidebarHost = Boolean(assistantSidebarHost);
+  useEffect(() => {
+    publishDesktopAssistantAvailability(hasAssistantSidebarHost);
+  }, [hasAssistantSidebarHost]);
 
   const appendToAssistant = useCallback((markup: string) => {
     assistantSidebarRef.current?.appendToComposer(markup);

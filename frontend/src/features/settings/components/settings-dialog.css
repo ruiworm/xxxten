@@ -600,7 +600,7 @@
 }
 
 .settings-sidebar-group-toggle:hover {
-  background: var(--accent-a2);
+  background: var(--theme-hover-background);
 }
 
 .settings-sidebar-group-chevron {
@@ -641,7 +641,7 @@
 }
 
 .settings-sidebar-item:hover {
-  background: var(--accent-a2);
+  background: var(--theme-hover-background);
   color: var(--gray-12);
 }
 
@@ -650,9 +650,14 @@
   outline-offset: -2px;
 }
 
+/* 选中项改成「纸片」而不是主色色块：左侧细条承担主色，大面积保持中性 */
 .settings-sidebar-item--active {
-  background: var(--accent-a3);
-  color: var(--gray-12);
+  background: var(--theme-panel-background);
+  color: var(--accent-11);
+  box-shadow:
+    inset 2px 0 0 var(--accent-9),
+    inset 0 0 0 1px var(--theme-border-subtle);
+  font-weight: 600;
 }
 
 .settings-sidebar-item-icon {

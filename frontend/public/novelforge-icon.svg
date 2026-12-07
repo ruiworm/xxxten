@@ -1,5 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="NovelForge">
   <title>NovelForge</title>
-  <rect width="512" height="512" rx="112.64" ry="112.64" fill="#231f20"/>
-  <path fill="#ffffff" fill-rule="nonzero" d="M 118 149.21 A 31.21 31.21 0 0 1 180.43 149.21 L 180.43 362.79 A 31.21 31.21 0 0 1 118 362.79 Z M 331.57 149.21 A 31.21 31.21 0 0 1 394 149.21 L 394 362.79 A 31.21 31.21 0 0 1 331.57 362.79 Z M 127.82 178.18 A 31.21 31.21 0 0 1 170.61 132.73 L 384.18 333.82 A 31.21 31.21 0 0 1 341.39 379.27 Z"/>
+  <rect width="512" height="512" rx="112" ry="112" fill="#B4453A"/>
+  <g fill="none" stroke="#FAF7F1" stroke-linejoin="round">
+    <path d="M256 104 L384 232 L256 408 L128 232 Z" stroke-width="40"/>
+    <path d="M256 244 L256 352" stroke-width="30" stroke-linecap="round"/>
+  </g>
+  <circle cx="256" cy="214" r="25" fill="#FAF7F1"/>
 </svg>

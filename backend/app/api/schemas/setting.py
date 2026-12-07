@@ -5,10 +5,9 @@ Setting API Schemas - 设置请求/响应模型。
 
 from pydantic import BaseModel, Field
 
-from app.agent_runtime.context.settings import ContextSettings
+from app.agent_runtime.context_settings import ContextSettings
 from app.memory.summary_config import DEFAULT_SUMMARY_MODEL
 from app.models.clients.model_params import (
-    DEFAULT_REASONING_EFFORT,
     ReasoningEffort,
     ReasoningEffortInput,
 )
@@ -86,16 +85,16 @@ class SettingsResponse(BaseModel):
     default_model: str = Field(default="", description="默认模型 ID")
     light_model: str = Field(default="", description="轻量模型 ID")
     default_model_reasoning_effort: ReasoningEffort = Field(
-        default=DEFAULT_REASONING_EFFORT,
+        default="auto",
         description="默认模型推理强度",
     )
     light_model_reasoning_effort: ReasoningEffort = Field(
-        default=DEFAULT_REASONING_EFFORT,
+        default="auto",
         description="轻量模型推理强度",
     )
     summary_model: str = Field(default=DEFAULT_SUMMARY_MODEL, description="摘要模型引用")
     summary_model_reasoning_effort: ReasoningEffort = Field(
-        default=DEFAULT_REASONING_EFFORT,
+        default="auto",
         description="指定摘要模型时的推理强度",
     )
     summary_auto_generate_chapter: bool = Field(
@@ -174,7 +173,7 @@ class SettingsResponse(BaseModel):
     auto_compact_context: bool = _context_defaults.auto_compact_context
     compaction_model: str = "__session_model__"
     compaction_model_reasoning_effort: ReasoningEffort = Field(
-        default=DEFAULT_REASONING_EFFORT,
+        default="auto",
         description="指定上下文压缩模型时的推理强度",
     )
     compaction_trigger_ratio: float = Field(default=_context_defaults.compaction_trigger_ratio, gt=0, le=1)

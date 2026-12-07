@@ -1,21 +1,32 @@
 import { Theme } from "@radix-ui/themes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { lazy, StrictMode, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  StrictMode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { BrowserRouter, Routes, Route, useNavigate } from "react-router";
 
 import App from "./App.tsx";
-import { AppCrashFallback, AppSkeleton, GlobalLoading, toast } from "./components";
+import {
+  AppCrashFallback,
+  AppSkeleton,
+  GlobalLoading,
+  preloadStreamingMarkdown,
+  toast,
+} from "./components";
 import { Toaster } from "./components/toaster";
 import { AppLayout } from "./features/app-shell";
 import { LegacyProjectRedirect } from "./features/app-shell/components/legacy-project-redirect";
 import { AuthPage } from "./features/auth";
-import { CharactersPage } from "./features/characters";
-import { PromptChainsPage } from "./features/prompt-chains";
 import { fetchSettings, updateSettings } from "./features/settings/lib/settings-api";
 import type { Settings } from "./features/settings/lib/settings.types";
-import { WorldInfoPage } from "./features/world-info";
-import { WritingPage } from "./features/writing";
 // 初始化 i18n
 import i18n, { type LanguageCode } from "./i18n";
 import { checkHealth, fetchAuthPreferences, fetchAuthStatus } from "./lib/api-client";
@@ -202,6 +213,46 @@ const DashboardPage = lazy(() =>
   })),
 );
 
+const WritingPage = lazy(() =>
+  import("./features/writing/pages/writing-page").then((module) => ({
+    default: module.WritingPage,
+  })),
+);
+
+const WorldInfoPage = lazy(() =>
+  import("./features/world-info/pages/world-info-page").then((module) => ({
+    default: module.WorldInfoPage,
+  })),
+);
+
+const CharactersPage = lazy(() =>
+  import("./features/characters/pages/characters-page").then((module) => ({
+    default: module.CharactersPage,
+  })),
+);
+
+const NotesPage = lazy(() =>
+  import("./features/notes/pages/notes-page").then((module) => ({
+    default: module.NotesPage,
+  })),
+);
+
+const PromptChainsPage = lazy(() =>
+  import("./features/prompt-chains/pages/prompt-chains-page").then((module) => ({
+    default: module.PromptChainsPage,
+  })),
+);
+
+const RankPage = lazy(() =>
+  import("./features/rank/pages/rank-page").then((module) => ({
+    default: module.RankPage,
+  })),
+);
+
+function LazyRoute({ children }: { children: ReactNode }) {
+  return <Suspense fallback={null}>{children}</Suspense>;
+}
+
 /**
  * 壳层标题栏的「项目」按钮位于 webview 之外，无法直接调用前端路由；
  * preload 把它转发成页面内事件，这里负责换成真正的路由跳转。
@@ -261,15 +312,43 @@ function AppContent({
           />
           <Route
             path="/projects/:projectId"
-            element={<WritingPage />}
+            element={
+              <LazyRoute>
+                <WritingPage />
+              </LazyRoute>
+            }
           />
           <Route
             path="/projects/:projectId/world-info"
-            element={<WorldInfoPage />}
+            element={
+              <LazyRoute>
+                <WorldInfoPage />
+              </LazyRoute>
+            }
           />
           <Route
             path="/projects/:projectId/characters"
-            element={<CharactersPage />}
+            element={
+              <LazyRoute>
+                <CharactersPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="/projects/:projectId/notes"
+            element={
+              <LazyRoute>
+                <NotesPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="/projects/:projectId/rank"
+            element={
+              <LazyRoute>
+                <RankPage />
+              </LazyRoute>
+            }
           />
           <Route
             path="/world-info"
@@ -281,7 +360,15 @@ function AppContent({
           />
           <Route
             path="/prompt-chains"
-            element={<PromptChainsPage />}
+            element={
+              <LazyRoute>
+                <PromptChainsPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="/rank"
+            element={<LegacyProjectRedirect segment="rank" />}
           />
           <Route
             path="/dashboard"
@@ -434,6 +521,21 @@ function Root() {
 
   useEffect(() => observeThemeRoots(), []);
 
+  // Markdown 渲染栈（streamdown + mermaid + KaTeX）压缩后接近 1MB，不是首屏必需。
+  // 等界面可交互之后再用空闲时段预热，避免和项目列表、写作页抢带宽与主线程。
+  useEffect(() => {
+    if (!isReady || requiresAuthentication) return;
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+    };
+    if (typeof idleWindow.requestIdleCallback === "function") {
+      idleWindow.requestIdleCallback(() => preloadStreamingMarkdown(), { timeout: 3_000 });
+      return;
+    }
+    const timer = setTimeout(() => preloadStreamingMarkdown(), 1_200);
+    return () => clearTimeout(timer);
+  }, [isReady, requiresAuthentication]);
+
   useEffect(() => {
     let mounted = true;
     let timer: ReturnType<typeof setTimeout>;
@@ -475,6 +577,15 @@ function Root() {
           return;
         }
 
+        // 分词表和实时通道都不是首屏可操作的前置条件。提前启动，但不要用
+        // 数 MB 的词表解析或 Socket 重连拖住项目列表与写作页。
+        void preloadTiktokenEncoding().catch((tokenizerError) => {
+          console.warn("Failed to preload Tiktoken encoding:", tokenizerError);
+        });
+        void connectSocket({ timeoutMs: INITIALIZATION_TIMEOUT_MS }).catch((socketError) => {
+          console.warn("Realtime channel is not ready:", socketError);
+        });
+
         const [, settings] = await Promise.all([
           withInitializationStage("health", checkHealth()),
           withInitializationStage(
@@ -483,11 +594,6 @@ function Root() {
               queryKey: ["settings"],
               queryFn: fetchSettings,
             }),
-          ),
-          withInitializationStage("tiktoken", preloadTiktokenEncoding()),
-          withInitializationStage(
-            "socket",
-            connectSocket({ timeoutMs: INITIALIZATION_TIMEOUT_MS }),
           ),
         ]);
 

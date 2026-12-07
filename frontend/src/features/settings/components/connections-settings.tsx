@@ -374,12 +374,12 @@ export function ConnectionsSettings({
     staleTime: 0,
   });
 
-  // 创建连接
+  // 创建连接。这里不关弹窗——新建弹窗是两步向导，建完连接还要接着勾模型，
+  // 由弹窗自己在全部完成后再关，否则第二步的候选列表会被一起卸载。
   const createMutation = useMutation({
     mutationFn: createProvider,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["model-providers"] });
-      setFormOpen(false);
       toast.success(t("connections.createSuccess"));
     },
     onError: () => {
@@ -392,7 +392,6 @@ export function ConnectionsSettings({
     mutationFn: ({ id, data }: { id: string; data: FormData }) => updateProvider(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["model-providers"] });
-      setFormOpen(false);
       setEditingConnection(null);
       toast.success(t("connections.updateSuccess"));
     },
@@ -569,15 +568,15 @@ export function ConnectionsSettings({
 
   // 提交表单
   const handleSubmit = useCallback(
-    async (data: FormData) => {
+    async (data: FormData): Promise<ModelProvider | null> => {
       if (editingConnection) {
         await updateMutation.mutateAsync({
           id: editingConnection.id,
           data,
         });
-      } else {
-        await createMutation.mutateAsync(data);
+        return null;
       }
+      return createMutation.mutateAsync(data);
     },
     [editingConnection, createMutation, updateMutation],
   );

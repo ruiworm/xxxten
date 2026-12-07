@@ -1,13 +1,21 @@
 import { Box, Flex } from "@radix-ui/themes";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import { ChartNoAxesCombined, Globe, LibraryBig, PenLine, UserRound, Workflow } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router";
 
 import { toast } from "@/components";
+import {
+  CompassIcon,
+  ComposeIcon,
+  GaugeIcon,
+  LibraryIcon,
+  NotesIcon,
+  PersonasIcon,
+  RankIcon,
+} from "@/components/app-icons";
 import { useMobileSidebarSwipe } from "@/hooks/use-mobile-sidebar-swipe";
 import { saveLanguagePreference, supportedLanguages, type LanguageCode } from "@/i18n";
 import { apiClient, fetchProject } from "@/lib/api-client";
@@ -150,7 +158,7 @@ export function AppSidebar({ appearance, themeMode, onToggleTheme }: AppSidebarP
       {
         label: t("topbar.projects"),
         href: "/",
-        icon: LibraryBig,
+        icon: LibraryIcon,
         active: pathname === "/",
       },
     ],
@@ -158,8 +166,8 @@ export function AppSidebar({ appearance, themeMode, onToggleTheme }: AppSidebarP
   );
 
   /**
-   * 项目内才出现的三项。世界观与角色属于某个项目，项目库、仪表盘、提示词链
-   * 这些全局页面没有当前项目，一律不显示。
+   * 项目内才出现的几项。世界观、角色、笔记与榜单都属于「写这本书时要翻的东西」，
+   * 项目库、仪表盘、提示词链这些全局页面没有当前项目，一律不显示。
    * 「创作」放在最前，否则进入项目后没有回到写作区的入口。
    */
   const projectNavItems = useMemo<AppSidebarNavItem[]>(() => {
@@ -168,21 +176,33 @@ export function AppSidebar({ appearance, themeMode, onToggleTheme }: AppSidebarP
       {
         label: t("topbar.creation"),
         href: `/projects/${projectId}`,
-        icon: PenLine,
+        icon: ComposeIcon,
         // 精确匹配：写作页就是 /projects/:id 本身，不能让子页面也命中
         active: pathname === `/projects/${projectId}`,
       },
       {
         label: t("topbar.workspace"),
         href: `/projects/${projectId}/world-info`,
-        icon: Globe,
+        icon: CompassIcon,
         active: pathname.endsWith("/world-info"),
       },
       {
         label: t("topbar.characters"),
         href: `/projects/${projectId}/characters`,
-        icon: UserRound,
+        icon: PersonasIcon,
         active: pathname.endsWith("/characters"),
+      },
+      {
+        label: t("topbar.notes"),
+        href: `/projects/${projectId}/notes`,
+        icon: NotesIcon,
+        active: pathname.endsWith("/notes"),
+      },
+      {
+        label: t("topbar.rank"),
+        href: `/projects/${projectId}/rank`,
+        icon: RankIcon,
+        active: pathname.endsWith("/rank"),
       },
     ];
   }, [pathname, projectId, t]);
@@ -191,15 +211,9 @@ export function AppSidebar({ appearance, themeMode, onToggleTheme }: AppSidebarP
   const utilityNavItems = useMemo<AppSidebarNavItem[]>(
     () => [
       {
-        label: t("topbar.promptChains"),
-        href: "/prompt-chains",
-        icon: Workflow,
-        active: pathname.startsWith("/prompt-chains"),
-      },
-      {
         label: t("dashboard.title"),
         href: "/dashboard",
-        icon: ChartNoAxesCombined,
+        icon: GaugeIcon,
         active: pathname.startsWith("/dashboard"),
       },
     ],
@@ -245,6 +259,14 @@ export function AppSidebar({ appearance, themeMode, onToggleTheme }: AppSidebarP
     openSettings();
   }, [closeSidebar, isMobile, openSettings]);
 
+  // 只有中英两种语言，点一下直接换到另一种，不弹选择菜单
+  const currentLanguageCode: LanguageCode = i18n.language.startsWith("en") ? "en" : "zh-CN";
+  const nextLanguage =
+    supportedLanguages.find((lang) => lang.code !== currentLanguageCode) ?? supportedLanguages[0];
+  const handleToggleLanguage = () => {
+    void handleLanguageChange(nextLanguage.code);
+  };
+
   return (
     <>
       <AnimatePresence initial={false}>
@@ -284,12 +306,11 @@ export function AppSidebar({ appearance, themeMode, onToggleTheme }: AppSidebarP
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           style={{
             width: isMobile ? SIDEBAR_EXPANDED_WIDTH : undefined,
-            borderRight: "1px solid var(--gray-a5)",
-            background: "color-mix(in srgb, var(--color-background) 92%, transparent)",
-            backdropFilter: "blur(12px)",
+            borderRight: "1px solid var(--theme-border-subtle)",
+            background: "var(--theme-sidebar-background)",
             zIndex: 100,
             overflow: "hidden",
-            boxShadow: isMobile ? "var(--shadow-5)" : undefined,
+            boxShadow: isMobile ? "var(--app-shadow-dialog)" : undefined,
             clipPath: isMobile ? "inset(0 -64px 0 0)" : undefined,
           }}
         >
@@ -302,6 +323,7 @@ export function AppSidebar({ appearance, themeMode, onToggleTheme }: AppSidebarP
             <SidebarNav
               items={primaryNavItems}
               isExpanded={isMobile || isExpanded}
+              slideIndicatorId="app-sidebar-active-indicator"
             />
 
             <AnimatePresence initial={false}>
@@ -317,6 +339,7 @@ export function AppSidebar({ appearance, themeMode, onToggleTheme }: AppSidebarP
                   <SidebarNav
                     items={projectNavItems}
                     isExpanded={isMobile || isExpanded}
+                    slideIndicatorId="app-sidebar-active-indicator"
                   />
                 </MotionBox>
               ) : null}
@@ -344,6 +367,7 @@ export function AppSidebar({ appearance, themeMode, onToggleTheme }: AppSidebarP
                   isExpanded={isMobile || isExpanded}
                   shouldAnimateTheme={shouldAnimateTheme}
                   languageLabel={t("topbar.language")}
+                  languageTooltip={t("topbar.switchLanguage", { language: nextLanguage.name })}
                   settingsLabel={t("topbar.settings")}
                   toggleThemeLabel={t("topbar.toggleTheme")}
                   themeTooltip={
@@ -353,12 +377,7 @@ export function AppSidebar({ appearance, themeMode, onToggleTheme }: AppSidebarP
                         ? t("topbar.toggleDarkMode")
                         : t("topbar.toggleSystemMode")
                   }
-                  languages={supportedLanguages.map((lang) => ({
-                    code: lang.code,
-                    name: lang.name,
-                  }))}
-                  currentLanguage={i18n.language}
-                  onLanguageChange={handleLanguageChange}
+                  onToggleLanguage={handleToggleLanguage}
                   onToggleTheme={handleThemeToggle}
                   onOpenSettings={handleOpenSettings}
                 />

@@ -21,6 +21,7 @@ from app.models.clients.model_params import (
 )
 
 TaskType = Literal["llm", "embedding", "rerank"]
+ThinkingMode = Literal["", "on", "off"]
 
 
 class ModelResponse(BaseModel):
@@ -47,6 +48,12 @@ class ModelResponse(BaseModel):
         description="Repetition Penalty 参数（LLM 专用）"
     )
     max_tokens: int | None = Field(description="Max Tokens 参数（LLM 专用）")
+    thinking: ThinkingMode = Field(
+        default="", description="思考模式：空跟随模型默认、on 强制开启、off 强制关闭"
+    )
+    extra_params: str = Field(
+        default="", description="额外请求参数（JSON 对象文本，原样并入请求体）"
+    )
     context_length: int = Field(description="上下文长度（LLM 专用）")
     input_price: float = Field(description="普通输入价格（美元/百万 token）")
     output_price: float = Field(description="输出价格（美元/百万 token）")
@@ -101,6 +108,12 @@ class ModelCreateRequest(BaseModel):
     max_tokens: int | None = Field(
         default=None, description="Max Tokens 参数（LLM 专用）"
     )
+    thinking: ThinkingMode = Field(
+        default="", description="思考模式：空跟随模型默认、on 强制开启、off 强制关闭"
+    )
+    extra_params: str = Field(
+        default="", max_length=4000, description="额外请求参数（JSON 对象文本）"
+    )
     context_length: int = Field(
         default=DEFAULT_CONTEXT_LENGTH, ge=0, le=MAX_CONTEXT_LENGTH
     )
@@ -133,6 +146,12 @@ class ModelUpdateRequest(BaseModel):
     repetition_penalty: float | None = Field(default=None, ge=0.0, le=2.0)
     max_tokens: int | None = Field(
         default=None, description="Max Tokens 参数（LLM 专用）"
+    )
+    thinking: ThinkingMode | None = Field(
+        default=None, description="思考模式：空跟随模型默认、on 强制开启、off 强制关闭"
+    )
+    extra_params: str | None = Field(
+        default=None, max_length=4000, description="额外请求参数（JSON 对象文本）"
     )
     context_length: int | None = Field(default=None, ge=0, le=MAX_CONTEXT_LENGTH)
     input_price: float | None = Field(default=None, ge=0.0)

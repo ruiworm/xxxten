@@ -1,6 +1,6 @@
 import { AlertDialog, Box, Button, Flex, IconButton, Tooltip, Text } from "@radix-ui/themes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, List } from "lucide-react";
+import { Bot, List, PanelRightOpen } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,7 +10,7 @@ import { useNavigate, useParams } from "react-router";
 import { PanelLayoutLoading } from "@/components";
 import { toast } from "@/components/toast";
 import { AssistantSidebarHost, MobileAppSidebarTrigger, useAppShell } from "@/features/app-shell";
-import type { AssistantSidebarState } from "@/features/assistant";
+import { useAssistantPanelToggle, type AssistantSidebarState } from "@/features/assistant";
 import { useMobileSidebarSwipe } from "@/hooks/use-mobile-sidebar-swipe";
 import { usePersistedPanelLayout } from "@/hooks/use-persisted-panel-layout";
 import {
@@ -25,6 +25,7 @@ import {
   updateCharacter,
 } from "@/lib/api-client";
 import type { Character, CharacterListItem, CharacterListResponse } from "@/lib/character.types";
+import { isDesktopShell } from "@/lib/desktop-appearance-bridge";
 import { getPreference, setPreference } from "@/lib/local-db";
 import { countTokens } from "@/lib/tiktoken-utils";
 
@@ -39,7 +40,7 @@ import "./characters-page.css";
 
 const LAST_PROJECT_KEY = "characters.lastProjectId";
 const LAST_CHARACTER_KEY = "characters.lastCharacterId";
-const PANEL_LAYOUT_KEY = "panel-layout.characters";
+const PANEL_LAYOUT_KEY = "panel-layout.characters.v2";
 const PANEL_IDS = ["characters-list", "characters-editor", "characters-right"];
 
 function toCharacterListItem(character: Character): CharacterListItem {
@@ -89,6 +90,14 @@ export function CharactersPage() {
   const [deleteCharacterTarget, setDeleteCharacterTarget] = useState<CharacterListItem | null>(
     null,
   );
+  // 与写作页共用同一套折叠逻辑，入口在桌面壳标题栏
+  const {
+    panelRef: assistantPanelRef,
+    isCollapsed: isAssistantPanelCollapsed,
+    toggle: toggleAssistantPanel,
+    handlePanelResize: handleAssistantPanelResize,
+  } = useAssistantPanelToggle();
+
   const [assistantState, setAssistantState] = useState<AssistantSidebarState>({
     agentStatus: "idle",
     isAgentRunning: false,
@@ -398,10 +407,6 @@ export function CharactersPage() {
     },
   });
 
-  const handleSelectProject = (projectId: string) => {
-    setCurrentProject(projectId || null);
-  };
-
   const handleSelectCharacter = (characterId: string) => {
     queryClient.removeQueries({ queryKey: ["character", characterId] });
     setCurrentCharacter(characterId);
@@ -419,9 +424,6 @@ export function CharactersPage() {
       selectedCharacterId={view === "graph" ? null : currentCharacterId}
       isLoading={isCharactersLoading}
       isCreating={createMutation.isPending}
-      projects={projects}
-      currentProjectId={currentProjectId ?? ""}
-      onSelectProject={handleSelectProject}
       onCreateCharacter={handleCreateCharacter}
       onToggleView={() => setView((previous) => (previous === "editor" ? "graph" : "editor"))}
       onSelectCharacter={handleSelectCharacter}
@@ -513,10 +515,12 @@ export function CharactersPage() {
 
           <Panel
             id="characters-right"
-            defaultSize={500}
-            minSize={300}
+            panelRef={assistantPanelRef}
+            data-collapsed={String(isAssistantPanelCollapsed)}
+            defaultSize={300}
+            minSize={280}
             maxSize={600}
-            collapsible={false}
+            onResize={handleAssistantPanelResize}
           >
             <Box className="characters-panel">
               <AssistantSidebarHost
@@ -621,6 +625,32 @@ export function CharactersPage() {
           isMobileOverlay
         />
       )}
+
+      {/*
+        AI 面板折叠后宽度为 0，桌面壳里由标题栏按钮展开；
+        浏览器里没有壳层，保留页面内的兜底入口（与写作页一致）。
+      */}
+      {!isMobile && currentProjectId && isAssistantPanelCollapsed && !isDesktopShell() ? (
+        <Tooltip content={t("assistant.expandPanel")}>
+          <IconButton
+            style={{
+              position: "absolute",
+              top: "50%",
+              right: 8,
+              zIndex: 20,
+              transform: "translateY(-50%)",
+              boxShadow: "0 1px 6px var(--gray-a4)",
+            }}
+            variant="soft"
+            color="gray"
+            size="1"
+            aria-label={t("assistant.expandPanel")}
+            onClick={toggleAssistantPanel}
+          >
+            <PanelRightOpen size={16} />
+          </IconButton>
+        </Tooltip>
+      ) : null}
 
       <CharacterProfileDialog
         character={profileCharacter}

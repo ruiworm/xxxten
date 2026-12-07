@@ -6,10 +6,11 @@
   height: var(--app-status-bar-height);
   min-height: var(--app-status-bar-height);
   padding: 0;
-  border-top: 1px solid var(--gray-a5);
-  color: var(--gray-11);
+  border-top: 1px solid var(--theme-border-subtle);
+  color: var(--theme-muted-foreground);
   background: var(--theme-status-bar-background);
   font-size: var(--font-size-xs);
+  letter-spacing: 0.02em;
   line-height: 1;
   -webkit-user-select: none;
   user-select: none;

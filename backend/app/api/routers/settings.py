@@ -3,32 +3,24 @@
 Settings Router - 用户设置 API。
 """
 
+from __future__ import annotations
+
 import json
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agent_runtime.tools.permission_metadata import (
+from app.agent_runtime.setting_keys import SETTING_KEY_COMPRESS_SYSTEM_PROMPTS
+from app.agent_runtime.tool_permissions import (
     SETTING_KEY_AGENT_BYPASS_TOOL_APPROVAL,
     SETTING_KEY_AGENT_TOOL_PERMISSIONS,
     get_default_agent_tool_permissions,
 )
-from app.agent_runtime.tools.impls.web_search.config import (
-    WebSearchSettings,
-    load_web_search_config,
-    save_web_search_config,
-)
-from app.agent_runtime.tools.impls.web_search.result_filter import normalize_domain_filters
-from app.agent_runtime.tools.impls.web_search.providers import (
-    list_provider_metadata,
-    list_provider_names,
-)
-from app.agent_runtime.context.processors.compress import (
-    SETTING_KEY_COMPRESS_SYSTEM_PROMPTS,
-)
-from app.agent_runtime.session_activity import has_active_agent_sessions
+
+if TYPE_CHECKING:
+    from app.agent_runtime.tools.impls.web_search.config import WebSearchSettings
 from app.api.agent_settings_lock import require_agent_settings_unlocked
 from app.api.schemas.setting import (
     AgentSettingsLockResponse,
@@ -67,14 +59,10 @@ from app.memory.summary_config import (
     SETTING_KEY_SUMMARY_MODEL,
     parse_summary_settings,
 )
-from app.agent_runtime.context.settings import parse_context_settings
-from app.agent_runtime.timeout_settings import parse_agent_timeout_settings
 from app.models.clients.model_params import (
-    DEFAULT_REASONING_EFFORT,
     ReasoningEffort,
     normalize_reasoning_effort,
 )
-from app.memory.chapter.summary_service import invalidate_all_long_term_summaries
 from app.models.builtin import BUILTIN_EMBEDDING_MODEL_ID
 from app.retrieval.chapter_index import (
     DEFAULT_INDEX_AUTO_STRATEGY,
@@ -146,10 +134,10 @@ DEFAULT_SETTINGS = {
     SETTING_KEY_EDITOR_FONT_SIZE: "16",
     SETTING_KEY_DEFAULT_MODEL: "",
     SETTING_KEY_LIGHT_MODEL: "",
-    SETTING_KEY_DEFAULT_MODEL_REASONING_EFFORT: DEFAULT_REASONING_EFFORT,
-    SETTING_KEY_LIGHT_MODEL_REASONING_EFFORT: DEFAULT_REASONING_EFFORT,
+    SETTING_KEY_DEFAULT_MODEL_REASONING_EFFORT: "auto",
+    SETTING_KEY_LIGHT_MODEL_REASONING_EFFORT: "auto",
     SETTING_KEY_SUMMARY_MODEL: DEFAULT_SUMMARY_MODEL,
-    SETTING_KEY_SUMMARY_MODEL_REASONING_EFFORT: DEFAULT_REASONING_EFFORT,
+    SETTING_KEY_SUMMARY_MODEL_REASONING_EFFORT: "auto",
     SETTING_KEY_SUMMARY_AUTO_GENERATE_CHAPTER: json.dumps(
         DEFAULT_SUMMARY_AUTO_GENERATE_CHAPTER,
         ensure_ascii=False,
@@ -178,7 +166,7 @@ DEFAULT_SETTINGS = {
     SETTING_KEY_NOTIFY_ONLY_WHEN_UNFOCUSED: "true",
     **{key: "true" for key in NOTIFICATION_EVENT_KEYS},
     SETTING_KEY_AGENT_TOOL_PERMISSIONS: "[]",
-    SETTING_KEY_COMPACTION_MODEL_REASONING_EFFORT: DEFAULT_REASONING_EFFORT,
+    SETTING_KEY_COMPACTION_MODEL_REASONING_EFFORT: "auto",
     SETTING_KEY_AUDIT_PERSIST_DETAILS: "false",
     SETTING_KEY_COMPRESS_SYSTEM_PROMPTS: "false",
     SETTING_KEY_EDITOR_AUTO_INDENT: "true",
@@ -196,6 +184,8 @@ DEFAULT_SETTINGS = {
 async def get_agent_settings_lock(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> AgentSettingsLockResponse:
+    from app.agent_runtime.session_activity import has_active_agent_sessions
+
     return AgentSettingsLockResponse(
         is_locked=await has_active_agent_sessions(session),
     )
@@ -312,7 +302,7 @@ def _parse_int_setting(raw_value: str | None, *, default: int) -> int:
 def _parse_reasoning_effort_setting(
     raw_value: str | None,
     *,
-    default: ReasoningEffort = DEFAULT_REASONING_EFFORT,
+    default: ReasoningEffort = "auto",
 ) -> ReasoningEffort:
     if raw_value is None:
         return default
@@ -338,6 +328,9 @@ async def get_settings(
     Returns:
         当前设置。
     """
+    from app.agent_runtime.context_settings import parse_context_settings
+    from app.agent_runtime.timeout_settings import parse_agent_timeout_settings
+
     settings_list = await setting_repo.get_all(session)
 
     # 将设置列表转换为字典
@@ -838,6 +831,8 @@ async def update_settings(
         await retrieval_index_repo.mark_all_needs_rebuild(session)
 
     if summary_range_changed:
+        from app.memory.chapter.summary_service import invalidate_all_long_term_summaries
+
         await invalidate_all_long_term_summaries(session)
 
     # 批量更新
@@ -861,6 +856,8 @@ async def update_settings(
 )
 async def get_web_search_providers() -> list[WebSearchProviderInfo]:
     """返回后端支持的全部联网搜索 provider（按名称字母序）。"""
+    from app.agent_runtime.tools.impls.web_search.providers import list_provider_metadata
+
     return [
         WebSearchProviderInfo.model_validate(provider)
         for provider in list_provider_metadata()
@@ -875,6 +872,8 @@ async def get_web_search_providers() -> list[WebSearchProviderInfo]:
 async def get_web_search_settings(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> WebSearchSettingsResponse:
+    from app.agent_runtime.tools.impls.web_search.config import load_web_search_config
+
     config = await load_web_search_config(session)
     return _build_web_search_settings_response(config)
 
@@ -882,6 +881,8 @@ async def get_web_search_settings(
 def _build_web_search_settings_response(
     config: WebSearchSettings,
 ) -> WebSearchSettingsResponse:
+    from app.agent_runtime.tools.impls.web_search.providers import list_provider_names
+
     return WebSearchSettingsResponse(
         enabled=config.enabled,
         provider=config.provider,
@@ -906,6 +907,18 @@ async def update_web_search_settings(
     request: WebSearchSettingsUpdateRequest,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> WebSearchSettingsResponse:
+    from app.agent_runtime.tools.impls.web_search.config import (
+        load_web_search_config,
+        save_web_search_config,
+    )
+    from app.agent_runtime.tools.impls.web_search.providers import (
+        list_provider_metadata,
+        list_provider_names,
+    )
+    from app.agent_runtime.tools.impls.web_search.result_filter import (
+        normalize_domain_filters,
+    )
+
     config = await load_web_search_config(session)
 
     previous_provider = config.provider

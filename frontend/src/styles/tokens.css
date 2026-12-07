@@ -1,7 +1,18 @@
 :root {
+  /*
+   * 字体分三层：
+   * 1) --app-font-family 由用户在设置里选，作为「正文」字体（编辑器、稿件预览）；
+   * 2) --ui-font-family 固定无衬线，承担所有界面控件与导航，保证小字号下的清晰度；
+   * 3) --display-font-family 固定衬线，只用于品牌、页面标题、书名，制造版式对比。
+   */
   --app-font-family:
     "Noto Serif SC Variable", "Noto Sans SC Variable", Georgia, "PingFang SC", "Microsoft YaHei",
     serif;
+  --ui-font-family:
+    "Noto Sans SC Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  --display-font-family:
+    "Noto Serif SC Variable", "Songti SC", "Noto Sans SC Variable", Georgia, serif;
   --code-font-family:
     "JetBrains Mono Variable", ui-monospace, "SF Mono", Monaco, "Cascadia Code", "Roboto Mono",
     Consolas, "Courier New", monospace;
@@ -14,6 +25,33 @@
   --font-size-2xl: 24px;
   --font-size-3xl: 28px;
   --font-size-editor: 16px;
+
+  /* 版式节奏：纸面风格靠细描边和留白分层，不靠阴影 */
+  --app-hairline: var(--theme-border-subtle);
+  --app-rule: var(--theme-border);
+  --app-radius-control: 5px;
+  --app-radius-card: 9px;
+  --app-radius-panel: 12px;
+  --app-shadow-card: 0 1px 2px rgb(60 45 25 / 6%);
+  --app-shadow-card-hover: 0 10px 24px -18px rgb(60 45 25 / 45%);
+  --app-shadow-popover:
+    0 0 0 1px var(--theme-border), 0 12px 28px -18px rgb(40 30 18 / 38%),
+    0 2px 6px -2px rgb(40 30 18 / 12%);
+  --app-shadow-dialog:
+    0 0 0 1px var(--theme-border), 0 28px 64px -32px rgb(30 22 12 / 55%),
+    0 4px 14px -6px rgb(30 22 12 / 18%);
+
+  /*
+   * 工作区底纹：从顶部一层极淡的光晕过渡到纸色，避免大面积纯色显得像后台系统。
+   * 只做绘制，不影响任何布局。
+   */
+  --app-workspace-wash: radial-gradient(
+    1100px 520px at 50% -8%,
+    #fffefb 0%,
+    #faf7f1 52%,
+    #f3ece0 100%
+  );
+
   --theme-background: var(--gray-1);
   --theme-sidebar-background: var(--gray-2);
   --theme-panel-background: var(--gray-1);
@@ -32,15 +70,23 @@
   --theme-accent: var(--accent-9);
   --theme-accent-foreground: var(--accent-contrast);
   --theme-accent-hover: var(--accent-10);
-  --theme-link: var(--accent-9);
+  --theme-link: var(--accent-11);
   --theme-link-hover: var(--accent-10);
-  font-family: var(--app-font-family);
+  font-family: var(--ui-font-family);
   line-height: 1.5;
   font-weight: 400;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* 正文域（写作、预览）跟随用户选择的字体，界面壳层保持无衬线 */
+.tiptap-editor,
+.tiptap-editor .ProseMirror,
+.markdown-editor-content,
+.chapter-editor-content {
+  font-family: var(--app-font-family);
 }
 
 .radix-themes {
@@ -54,5 +100,14 @@
   --input: var(--theme-input-background);
   --primary: var(--theme-accent);
   --primary-foreground: var(--theme-accent-foreground);
-  --radius: var(--radius-3);
+  --radius: var(--app-radius-control);
+}
+
+.radix-themes.dark {
+  --app-workspace-wash: radial-gradient(
+    1100px 520px at 50% -8%,
+    #1c1815 0%,
+    #12100e 52%,
+    #0c0a09 100%
+  );
 }

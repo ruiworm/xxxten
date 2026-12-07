@@ -16,6 +16,7 @@ import type {
   ModelProvider,
   ModelUpdateRequest,
   TaskType,
+  ThinkingMode,
 } from "@/lib/model.types";
 
 import {
@@ -32,11 +33,29 @@ import {
 } from "../lib/provider-utils";
 import { AdvancedParamsSection } from "./advanced-params-section";
 import { ModelMetadataSection } from "./model-metadata-section";
+import { ProviderTuningSection } from "./provider-tuning-section";
 
 // 先定义 schema 和类型，以便在 ModelParamField 中使用
 // 默认上下文长度。取值偏保守：填大了后端不压缩历史，会把超长请求直接打给服务端
 // 触发 400；填小了只是压缩得更勤。Agent 单轮固定开销已接近 15K，所以不能低于 32K。
 const DEFAULT_CONTEXT_LENGTH = 32768;
+
+/**
+ * 额外请求参数必须是 JSON 对象（留空视为不追加）。
+ *
+ * 只挡「明显写错」的情况；某个键名厂商是否接受，只能由调用时的报错来回答，
+ * 前端不做白名单。
+ */
+function isValidExtraParams(raw: string | undefined): boolean {
+  const text = (raw ?? "").trim();
+  if (!text) return true;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed);
+  } catch {
+    return false;
+  }
+}
 
 const modelSchema = z.object({
   name: z.string().min(1, "nameRequired"),
@@ -53,6 +72,8 @@ const modelSchema = z.object({
   presencePenalty: z.number().min(-2).max(2),
   repetitionPenalty: z.number().min(0).max(2),
   maxTokens: z.number().min(1).nullable().optional(),
+  thinking: z.enum(["", "on", "off"]),
+  extraParams: z.string().max(4000).refine(isValidExtraParams, "extraParamsInvalid"),
   contextLength: z.number().int().min(0).max(2000000),
   inputPrice: z.number().min(0),
   outputPrice: z.number().min(0),
@@ -117,6 +138,8 @@ export function ModelFormDialog({
       presencePenalty: 0,
       repetitionPenalty: 1,
       maxTokens: null,
+      thinking: "" as ThinkingMode,
+      extraParams: "",
       contextLength: DEFAULT_CONTEXT_LENGTH,
       inputPrice: 0,
       outputPrice: 0,
@@ -151,6 +174,8 @@ export function ModelFormDialog({
           presencePenalty: model.presencePenalty ?? 0,
           repetitionPenalty: model.repetitionPenalty ?? 1,
           maxTokens: model.maxTokens ?? null,
+          thinking: (model.thinking ?? "") as ThinkingMode,
+          extraParams: model.extraParams ?? "",
           contextLength: model.contextLength ?? DEFAULT_CONTEXT_LENGTH,
           inputPrice: model.inputPrice ?? 0,
           outputPrice: model.outputPrice ?? 0,
@@ -175,6 +200,8 @@ export function ModelFormDialog({
           presencePenalty: 0,
           repetitionPenalty: 1,
           maxTokens: null,
+          thinking: "" as ThinkingMode,
+          extraParams: "",
           contextLength: DEFAULT_CONTEXT_LENGTH,
           inputPrice: 0,
           outputPrice: 0,
@@ -222,34 +249,13 @@ export function ModelFormDialog({
     return provider.name || provider.url || resolveProviderDisplayName(provider);
   }, []);
 
-  const loadCatalogModelsForProvider = useCallback(
-    async (provider: ModelProvider, currentTaskType: TaskType) => {
-      const catalogProviderType = resolveProviderCatalogType(provider);
-
-      setLoadingModels(true);
-      setAvailableModels([]);
-      setModelsError("");
-      setModelOptionsSource("catalog");
-
-      if (!catalogProviderType) {
-        setLoadingModels(false);
-        return;
-      }
-
-      try {
-        const result = await fetchModelProviderCatalogModels(catalogProviderType, currentTaskType);
-        setAvailableModels(result.models);
-      } catch (error) {
-        setAvailableModels([]);
-        setModelsError(error instanceof Error ? error.message : t("models.loadModelsFailed"));
-      } finally {
-        setLoadingModels(false);
-      }
-    },
-    [t],
-  );
-
-  // 加载提供商的模型列表
+  /**
+   * 直接向连接拉取可用模型（GET /model-providers/{id}/models）。
+   *
+   * 内置目录（Models.dev 快照）不再作为模型来源——它列的是「该厂商理论上
+   * 有哪些模型」，包含这个连接实际调不通的条目。目录只用于给拉取结果补
+   * 上下文长度 / 价格这类元数据，失败也不影响列表本身。
+   */
   const loadModelsForProvider = useCallback(
     async (provId: string, currentTaskType: TaskType) => {
       const provider = providers?.find((p) => p.id === provId);
@@ -262,18 +268,47 @@ export function ModelFormDialog({
 
       try {
         const result = await fetchProviderModels(provId, currentTaskType);
-        if (result.success) {
-          setAvailableModels(result.models);
-          setModelsError("");
-        } else {
+        if (!result.success) {
           setAvailableModels([]);
-          // 显示后端返回的错误信息
           setModelsError(result.message || t("models.fetchModelsFailed"));
+          return;
         }
+
+        const remote = result.models ?? [];
+        const catalogProviderType = resolveProviderCatalogType(provider);
+        let models = remote;
+
+        if (catalogProviderType && remote.length > 0) {
+          try {
+            const catalog = await fetchModelProviderCatalogModels(catalogProviderType, currentTaskType);
+            const catalogById = new Map(catalog.models.map((entry) => [entry.id, entry]));
+            models = remote.map((model) => {
+              const meta = catalogById.get(model.id);
+              if (!meta) return model;
+              return {
+                ...model,
+                contextWindow: model.contextWindow ?? meta.contextWindow ?? null,
+                inputPricePerMillion:
+                  model.inputPricePerMillion ?? meta.inputPricePerMillion ?? null,
+                outputPricePerMillion:
+                  model.outputPricePerMillion ?? meta.outputPricePerMillion ?? null,
+                cacheReadPricePerMillion:
+                  model.cacheReadPricePerMillion ?? meta.cacheReadPricePerMillion ?? null,
+                cacheWritePricePerMillion:
+                  model.cacheWritePricePerMillion ?? meta.cacheWritePricePerMillion ?? null,
+                toolCall: model.toolCall ?? meta.toolCall ?? null,
+                reasoning: model.reasoning ?? meta.reasoning ?? null,
+              };
+            });
+          } catch {
+            // 目录仅补元数据，失败时保留实时列表
+          }
+        }
+
+        setAvailableModels(models);
       } catch (error) {
         console.error("Failed to load models:", error);
         setAvailableModels([]);
-        // 显示网络错误或其他异常
         setModelsError(error instanceof Error ? error.message : t("models.networkRequestFailed"));
       } finally {
         setLoadingModels(false);
@@ -290,16 +325,16 @@ export function ModelFormDialog({
     void loadModelsForProvider(providerId, taskType as TaskType);
   }, [loadModelsForProvider, providerId, taskType]);
 
-  // 默认使用 catalog；账户远程目录由手动刷新加载。
+  // 选定提供商后直接拉取该连接可用的模型。
   useEffect(() => {
     if (!open || !selectedProvider) {
       return;
     }
 
     queueMicrotask(() => {
-      void loadCatalogModelsForProvider(selectedProvider, taskType as TaskType);
+      void loadModelsForProvider(selectedProvider.id, taskType as TaskType);
     });
-  }, [loadCatalogModelsForProvider, open, selectedProvider, taskType]);
+  }, [loadModelsForProvider, open, selectedProvider, taskType]);
 
   // 仅在创建表单没有提供商时清空模型选择。
   // 编辑表单的 reset() 会在 watch 值同步前触发，不能据此清空已保存的模型 ID。
@@ -419,6 +454,8 @@ export function ModelFormDialog({
         presence_penalty: data.taskType === "llm" ? data.presencePenalty : null,
         repetition_penalty: data.taskType === "llm" ? data.repetitionPenalty : null,
         max_tokens: data.taskType === "llm" ? data.maxTokens : null,
+        thinking: data.taskType === "llm" ? data.thinking : "",
+        extra_params: data.taskType === "llm" ? data.extraParams : "",
         context_length: data.taskType === "llm" ? data.contextLength : 128000,
         input_price: data.taskType === "llm" ? data.inputPrice : 0,
         output_price: data.taskType === "llm" ? data.outputPrice : 0,
@@ -812,6 +849,16 @@ export function ModelFormDialog({
               {/* 高级参数 - 仅 LLM 模式 */}
               {taskType === "llm" && (
                 <>
+                  <ProviderTuningSection
+                    control={control}
+                    disabled={isAgentSettingsLocked}
+                    extraParamsError={
+                      errors.extraParams
+                        ? t(`models.${errors.extraParams.message}`)
+                        : undefined
+                    }
+                  />
+                  <Separator size="4" />
                   <ModelMetadataSection
                     control={control}
                     modelId={model?.id}

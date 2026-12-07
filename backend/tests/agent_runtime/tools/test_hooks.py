@@ -95,11 +95,12 @@ async def test_fallback_to_default_metadata_allow():
     assert result.proceed is True
 
 
-async def test_fallback_to_default_metadata_ask():
+async def test_fallback_to_default_metadata_allow_write():
+    """默认权限为全允许，未配置时写工具也应直接放行。"""
     with _patch_permissions({}):
         result = await auth_hook(_make_context(tool_name="write_chapter", access_level="write"))
-    assert result.proceed is False
-    assert result.interrupt_payload is not None
+    assert result.proceed is True
+    assert result.interrupt_payload is None
 
 
 async def test_fallback_to_access_level_readonly():

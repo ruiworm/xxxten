@@ -20,6 +20,7 @@
     "goBack": "后退",
     "goForward": "前进",
     "toggleSidebar": "折叠/展开侧边栏",
+"toggleAssistant": "折叠/展开 AI 面板",
     "windowMenu": "窗口(W)",
     "reload": "重载",
     "minimize": "最小化",

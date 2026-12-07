@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,13 +31,29 @@ async function main() {
   console.log("[dev:local] 启动 Electron（OPENFIC_DEV_MODE=1）...");
   const electronEnv = { ...process.env, OPENFIC_DEV_MODE: "1" };
   delete electronEnv.ELECTRON_RUN_AS_NODE;
+  if (!electronEnv.OPENFIC_DEV_DATA_DIR) {
+    // 不指定的话 dev 模式会落到 <repo>/tmp/dev-data，看起来像「数据全没了」。
+    // 有现装的数据目录就直接复用，让开发环境下能打开自己的书。
+    const installedDataDir = process.env.APPDATA
+      ? path.join(process.env.APPDATA, "openfic-desktop")
+      : null;
+    if (installedDataDir && existsSync(installedDataDir)) {
+      electronEnv.OPENFIC_DEV_DATA_DIR = installedDataDir;
+      console.log(`[dev:local] 复用现有数据目录：${installedDataDir}`);
+    }
+  }
   const electronPath =
     process.platform === "win32"
       ? path.join(desktopDir, "node_modules", "electron", "dist", "electron.exe")
       : process.platform === "darwin"
         ? path.join(desktopDir, "node_modules", "electron", "dist", "Electron.app", "Contents", "MacOS", "Electron")
         : path.join(desktopDir, "node_modules", "electron", "dist", "electron");
-  const electron = spawn(electronPath, ["."], {
+  // Windows 上需要显式关掉沙箱与 GPU：
+  // 不关沙箱时 GPU 进程会 0xC0000005 崩溃；
+  // 用 --use-gl=angle --use-angle=swiftshader 虽然能起，但 DWM 只合成出背景色，
+  // 窗口里内容全黑（2026-12-04 实测）。--disable-gpu 走 CPU 合成，稳定且画面正常。
+  const extraArgs = IS_WINDOWS ? ["--no-sandbox", "--disable-gpu"] : [];
+  const electron = spawn(electronPath, [".", ...extraArgs], {
     cwd: desktopDir,
     stdio: "inherit",
     env: electronEnv,

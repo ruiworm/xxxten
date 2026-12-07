@@ -1,0 +1,67 @@
+/*
+ * 项目卡片（网格 / 列表）的入场与 hover 效果。
+ *
+ * 背景：原先用 motion 的 whileHover 动画 transform + boxShadow + backgroundColor，
+ * 其中 backgroundColor / boxShadow 的取值是 CSS 变量（var(...)），motion 无法正确插值，
+ * 快速划过时会渲染出「深色中间帧」并残留在合成层里，表现为整张卡突然变深的拖影。
+ *
+ * 改为纯 CSS：animation 负责入场、:hover 负责交互，全部交给浏览器原生合成器，不再有 JS 动画中间帧。
+ * 注意 animation 用 backwards（不用 both）：动画结束后 transform 回到 none，才能让 :hover 的位移生效。
+ */
+
+.radix-themes .project-card {
+  border: 1px solid var(--theme-border-subtle);
+  background: var(--theme-panel-background);
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+  animation: project-card-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes project-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.radix-themes .project-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--theme-border);
+  box-shadow: var(--app-shadow-card-hover);
+}
+
+.radix-themes .project-list-item {
+  transition: transform 0.16s ease;
+  animation: project-list-item-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes project-list-item-in {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.radix-themes .project-list-item:hover {
+  transform: translateX(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radix-themes .project-card,
+  .radix-themes .project-list-item {
+    animation: none;
+    transition: none;
+  }
+}

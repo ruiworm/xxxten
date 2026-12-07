@@ -26,7 +26,7 @@ body {
   padding: 0 10px 0 14px;
   box-sizing: border-box;
   background: color-mix(in srgb, var(--color-background) 94%, transparent);
-  border-bottom: 1px solid var(--gray-a4);
+  border-bottom: 1px solid var(--theme-border-subtle, var(--gray-a4));
   -webkit-app-region: drag;
 }
 
@@ -53,7 +53,7 @@ body {
 .desktop-brand-mark {
   width: 18px;
   height: 18px;
-  background-color: var(--gray-12);
+  background-color: var(--accent-9, var(--gray-12));
   mask: url("/brand-mark.svg") center / contain no-repeat;
   -webkit-mask: url("/brand-mark.svg") center / contain no-repeat;
 }
@@ -762,13 +762,22 @@ body {
   -webkit-app-region: no-drag;
 }
 
+/*
+ * AI 面板开关和最小化/最大化/关闭同高同级，但多留一格间距，
+ * 在视觉上把「应用操作」和「窗口操作」分开，避免误点关闭。
+ * 颜色沿用 .titlebar-button（--gray-11），保证三个按钮观感一致。
+ */
+.titlebar-button-assistant {
+  margin-right: 4px;
+}
+
 .titlebar-button {
   display: inline-grid;
   width: 30px;
   height: 30px;
   place-items: center;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 5px;
   background: transparent;
   color: var(--gray-11);
   cursor: pointer;

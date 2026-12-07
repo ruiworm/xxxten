@@ -165,7 +165,7 @@ export function ProjectsPage() {
         minHeight: 0,
         overflowY: "auto",
         overflowX: "hidden",
-        background: "var(--color-background)",
+        background: "var(--app-workspace-wash, var(--color-background))",
       }}
     >
       {/* 工具栏区域 */}
@@ -173,7 +173,7 @@ export function ProjectsPage() {
         size="4"
         px="5"
       >
-        <Box style={{ borderBottom: "1px solid var(--gray-a5)" }}>
+        <Box style={{ borderBottom: "1px solid var(--theme-border-subtle)" }}>
           <ProjectsToolbar
             leadingSlot={<MobileAppSidebarTrigger />}
             onCreateClick={handleOpenCreate}

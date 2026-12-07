@@ -22,22 +22,24 @@
 }
 
 .writing-page-sidebar--left {
-  border-right: 1px solid var(--gray-a4);
-  background: var(--color-background);
+  border-right: 1px solid var(--theme-border-subtle);
+  background: var(--theme-sidebar-background);
 }
 
 .writing-page-sidebar--right {
-  border-left: 1px solid var(--gray-a4);
+  border-left: 1px solid var(--theme-border-subtle);
   background: var(--theme-sidebar-background);
   position: relative;
 }
 
-/* 悬浮在 AI 面板左上角的折叠按钮，不参与面板内容布局 */
+/* 悬浮在 AI 面板右上角的折叠按钮，不参与面板内容布局。
+   z-index 要压过面板内容（最近任务列表），否则会被盖住。 */
 .assistant-panel-collapse-button {
   position: absolute;
   top: 8px;
-  left: 8px;
-  z-index: 2;
+  right: 8px;
+  left: auto;
+  z-index: 30;
 }
 
 .writing-sidebar-segmented-control {
@@ -79,7 +81,7 @@
   left: 50%;
   width: 0.3px;
   transform: translateX(-50%);
-  background: var(--gray-a5);
+  background: var(--theme-border-subtle);
   transition:
     width 0.18s ease,
     background-color 0.18s ease,
@@ -116,7 +118,7 @@
 
 .writing-page-mobile-topbar {
   min-height: 44px;
-  border-bottom: 1px solid var(--gray-a4);
+  border-bottom: 1px solid var(--theme-border-subtle);
   background: var(--color-background);
 }
 
@@ -137,7 +139,7 @@
   min-width: 320px;
   height: 100%;
   overflow: hidden;
-  border-right: 1px solid var(--gray-a4);
+  border-right: 1px solid var(--theme-border-subtle);
   background: var(--color-background);
   will-change: transform;
 }

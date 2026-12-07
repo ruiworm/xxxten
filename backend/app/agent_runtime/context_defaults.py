@@ -1,0 +1,8 @@
+"""Default context-window settings shared without importing the context package."""
+
+AUTO_TRIGGER_RATIO = 0.8
+TAIL_TOKEN_BUDGET = 20_000
+TAIL_WINDOW_RATIO = 0.5
+MIN_COMPACTABLE_TOKENS = 2_000
+PRUNE_PROTECTED_TOKENS = 100_000
+PRUNE_MINIMUM_TOKENS = 20_000

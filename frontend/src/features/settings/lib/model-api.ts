@@ -186,6 +186,8 @@ function transformModel(raw: ModelResponse): Model {
     presencePenalty: raw.presence_penalty,
     repetitionPenalty: raw.repetition_penalty,
     maxTokens: raw.max_tokens,
+    thinking: raw.thinking ?? "",
+    extraParams: raw.extra_params ?? "",
     contextLength: raw.context_length ?? 128000,
     inputPrice: raw.input_price ?? 0,
     outputPrice: raw.output_price ?? 0,

@@ -155,13 +155,25 @@ class EditChapterTool(AgentTool):
                 if new_title is not None:
                     match.title = new_title
                 if old_content is not None and new_content is not None:
-                    replace_result = fuzzy_replace(
-                        match.content, old_content, new_content, replace_all=replace_all
-                    )
-                    if replace_result is None:
-                        raise ToolExecutionError("未在章节内容中找到要替换的文本")
+                    # 空章节没有可匹配的原文——典型场景是「先手动建一个空章，再让 AI 写」。
+                    # 以前这里直接走 fuzzy_replace，old_content 匹配不到就抛错，
+                    # 前端只能显示「未返回章节差异」，用户看到的就是一个没有解释的错误。
+                    if not match.content.strip():
+                        next_content = new_content
+                    elif not old_content.strip():
+                        raise ToolExecutionError(
+                            "章节已有正文，old_content 不能为空：请先用 read_chapter 读取当前内容，"
+                            "再给出要替换的段落"
+                        )
+                    else:
+                        replace_result = fuzzy_replace(
+                            match.content, old_content, new_content, replace_all=replace_all
+                        )
+                        if replace_result is None:
+                            raise ToolExecutionError("未在章节内容中找到要替换的文本")
+                        next_content = replace_result.new_content
                     # 落库前折叠段间空行（只改换行结构，不动正文文字）
-                    match.content = collapse_blank_lines(replace_result.new_content)
+                    match.content = collapse_blank_lines(next_content)
                     try:
                         validate_editor_content(match.content)
                     except EditorContentLimitError as exc:

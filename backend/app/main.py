@@ -21,13 +21,13 @@ from starlette.responses import Response
 from starlette.types import Scope
 
 from app.api.exceptions import register_exception_handlers
+from app.api.lazy_agent import LazyAgentAPI
 from app.api.middleware import AccessLogMiddleware
 from app.api.routers import (
     auth,
     agent_definitions,
     agent_memories,
     agent_rules,
-    agent_runtime,
     audit,
     background,
     characters,
@@ -55,6 +55,8 @@ from app.api.routers import (
     world_info,
     world_info_entries,
 )
+from app.rank.router import router as rank_router
+from app.rank.scheduler import auto_refresh_enabled, run_daily_refresh
 from app.auth import AuthMiddleware, AuthService
 from app.audit import start_audit_queue, stop_audit_queue
 from app.agent_runtime.persistence.child_runs import cancel_interrupted_child_runs
@@ -627,11 +629,16 @@ def _print_startup_banner(version: str) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Application lifespan manager."""
+    startup_started = time.perf_counter()
     logger.info(
         f"Starting {app_settings.app_name} v{app_settings.app_version} "
         f"backend={app_settings.database_backend}"
     )
     await init_db()
+    logger.info(
+        f"Startup timing: database ready in "
+        f"{(time.perf_counter() - startup_started) * 1000:.0f} ms"
+    )
     cleared_tasks = await _reset_task_running_state()
     if cleared_tasks:
         logger.warning(f"已重置 {cleared_tasks} 个遗留的运行中任务状态")
@@ -641,6 +648,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     cancelled_child_runs = await _reset_interrupted_child_run_state()
     if cancelled_child_runs:
         logger.warning(f"已取消 {cancelled_child_runs} 个因服务重启中断的子 Agent 任务")
+    logger.info(
+        f"Startup timing: recovery ready in "
+        f"{(time.perf_counter() - startup_started) * 1000:.0f} ms"
+    )
     await _seed_builtin_models()
     await load_audit_details_persistence()
     start_audit_queue()
@@ -655,11 +666,22 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             finally:
                 await close_db()
         raise
+    logger.info(
+        f"Startup timing: maintenance ready in "
+        f"{(time.perf_counter() - startup_started) * 1000:.0f} ms"
+    )
     _print_startup_banner(app_settings.app_version)
     catalog_refresh_task = asyncio.create_task(
         ModelProviderCatalogService().refresh(),
         name="model-provider-catalog-refresh",
     )
+    # 榜单每天第一次启动时自动补抓，失败不影响启动
+    rank_refresh_task: asyncio.Task | None = None
+    if auto_refresh_enabled():
+        rank_refresh_task = asyncio.create_task(
+            run_daily_refresh(),
+            name="rank-daily-refresh",
+        )
     try:
         yield
     finally:
@@ -668,6 +690,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             catalog_refresh_task.cancel()
         with suppress(asyncio.CancelledError):
             await catalog_refresh_task
+        if rank_refresh_task is not None:
+            if not rank_refresh_task.done():
+                rank_refresh_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await rank_refresh_task
         cancelled_runs = await get_agent_run_registry().cancel_all()
         if cancelled_runs:
             logger.info(f"已取消 {cancelled_runs} 个运行中的 Agent 任务")
@@ -734,12 +761,15 @@ def create_app() -> FastAPI:
     app.include_router(chapter_context.router, prefix=app_settings.api_v1_prefix)
     app.include_router(chapter_exports.router, prefix=app_settings.api_v1_prefix)
     app.include_router(tasks.router, prefix=app_settings.api_v1_prefix)
-    app.include_router(
-        agent_runtime.router, prefix=f"{app_settings.api_v1_prefix}/agent"
+    app.mount(
+        f"{app_settings.api_v1_prefix}/agent",
+        LazyAgentAPI(),
+        name="agent",
     )
     app.include_router(audit.router, prefix=app_settings.api_v1_prefix)
     app.include_router(background.router, prefix=app_settings.api_v1_prefix)
     app.include_router(dashboard.router, prefix=app_settings.api_v1_prefix)
+    app.include_router(rank_router, prefix=app_settings.api_v1_prefix)
     app.include_router(model_icons.router)
 
     # 挂载静态文件服务（封面图片）

@@ -30,7 +30,6 @@ import {
   getNextWritingWorkingCopyTimestamp,
   isRemoteWritingEntityNewer,
 } from "../lib/writing-working-copy";
-import { useTabsStore } from "../store/use-tabs-store";
 
 interface NoteEditorProps {
   noteId: string | null;
@@ -62,7 +61,6 @@ function NoteEditorContent({
 }: NoteEditorContentProps) {
   const { t } = useTranslation();
   const updateMutation = useUpdateNote(note.projectId);
-  const { updateTabTitle } = useTabsStore();
   const { clearWorkingCopy, persistWorkingCopy } = workingCopy;
 
   const showLockedToast = useMemo(
@@ -151,7 +149,6 @@ function NoteEditorContent({
       };
       baseUpdatedAtRef.current = updatedNote.updatedAt;
       void clearWorkingCopy(draftToSave, draftUpdatedAt);
-      updateTabTitle(`note:${updatedNote.id}`, latestDraftRef.current.title);
       const isDirty = !areWritingWorkingCopyDraftsEqual(
         latestDraftRef.current,
         lastSavedDraftRef.current,
@@ -172,7 +169,6 @@ function NoteEditorContent({
     showLockedToast,
     showContentLimitToast,
     updateMutation,
-    updateTabTitle,
   ]);
 
   useEffect(() => {
@@ -196,10 +192,9 @@ function NoteEditorContent({
       titleRef.current = note.title;
       queueMicrotask(() => {
         setTitle(draft.title);
-        updateTabTitle(`note:${note.id}`, note.title);
       });
     }
-  }, [note.title, note.content, note.id, note.updatedAt, hasChanges, title, updateTabTitle]);
+  }, [note.title, note.content, note.id, note.updatedAt, hasChanges, title]);
 
   useEffect(() => {
     return () => {
@@ -231,7 +226,6 @@ function NoteEditorContent({
     if (isDirty) {
       persistDraft(draft);
     }
-    updateTabTitle(`note:${note.id}`, newTitle);
   };
 
   const handleContentChange = useCallback(

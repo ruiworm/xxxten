@@ -1,0 +1,521 @@
+/*
+ * 榜单风向页面样式。
+ *
+ * 两栏：左侧 240px 源清单（可滚动），右侧内容区独立滚动。
+ * 配色一律走主题令牌，跟随「纸墨朱砂 / 夜铸暖铜」两套调色板。
+ */
+
+.rt-Box.rank-page-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--space-5) var(--space-5) 0;
+  gap: var(--space-4);
+}
+
+.rank-page-header {
+  flex-shrink: 0;
+  padding-right: var(--space-1);
+}
+
+.rank-page-title {
+  display: block;
+  font-family: var(--display-font-family, var(--app-font-family));
+  letter-spacing: 0.02em;
+}
+
+/* 分段控件条目不支持 disabled 属性，未开放的站点这样置灰 */
+.rank-site-tab--disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rank-page-subtitle {
+  display: block;
+  margin-top: 2px;
+}
+
+.rt-Box.rank-page-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: var(--space-4);
+}
+
+/* 左栏 */
+.rt-Box.rank-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 232px;
+  flex-shrink: 0;
+  min-height: 0;
+  padding-bottom: var(--space-4);
+}
+
+.rank-sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+}
+
+.rank-sidebar-scroll > div {
+  padding-right: var(--space-1);
+}
+
+.rank-source-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: var(--space-3);
+}
+
+.rank-source-group-title {
+  padding: 0 var(--space-2) var(--space-1);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rank-source-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 7px var(--space-2);
+  border: 0;
+  border-radius: var(--app-radius-control);
+  background: transparent;
+  color: var(--gray-12);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.rank-source-item:hover:not(:disabled) {
+  background: var(--gray-a3);
+}
+
+.rank-source-item[data-active="true"] {
+  background: var(--accent-a3);
+  box-shadow: inset 2px 0 0 var(--accent-9);
+}
+
+.rank-source-item[data-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.rank-source-title {
+  font-size: var(--font-size-2);
+  line-height: 1.35;
+}
+
+.rank-source-meta {
+  font-size: var(--font-size-1);
+  color: var(--gray-11);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 右栏 */
+.rt-Box.rank-content {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow-y: auto;
+  padding-bottom: var(--space-5);
+  padding-right: var(--space-1);
+}
+
+.rank-toolbar {
+  padding-bottom: var(--space-1);
+  flex-shrink: 0;
+}
+
+.rank-source-heading {
+  font-family: var(--display-font-family, var(--app-font-family));
+}
+
+/* 统计卡片 */
+.rank-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.rank-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3);
+  border-radius: var(--app-radius-card);
+  background: var(--gray-a2);
+  border: 1px solid var(--gray-a4);
+}
+
+.rank-stat-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 分析区：变化摘要占一整行但只铺三行，作者与品类各占一半，不用切页签。
+   两列强制等高——曾因「分类占比」把 34 个品类全铺开、右列 1858px 而左列只有 385px，
+   页面中间空出一大片。现在每块都限行，配合 stretch 让两张卡底部对齐。 */
+.rank-insights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: stretch;
+}
+
+.rank-insights-wide {
+  grid-column: 1 / -1;
+}
+
+/* 变化摘要：四组并排、每组最多三行，做成一条矮带而不是一大块。
+   逐本明细已经在上面列表的「变化」列里，这里不重复铺全量。 */
+.rank-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.rank-summary-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--gray-a3);
+}
+
+.rank-summary-group:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.rank-summary-title {
+  letter-spacing: 0.04em;
+}
+
+.rank-summary-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-summary-empty {
+  padding-top: 2px;
+}
+
+.rank-summary-row {
+  min-width: 0;
+  padding: 1px 0;
+}
+
+.rank-summary-row-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-summary-row-meta {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-insight-sep {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--gray-a4);
+}
+
+/* 榜单列表：限高滚动，保证下面的分析一进来就在视野里。
+   flex-shrink 必须为 0——否则父级 flex 列会把列表压到 0 高（分析区越高压得越狠）。 */
+.rank-list {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  max-height: min(46vh, 460px);
+  overflow-y: auto;
+  border: 1px solid var(--gray-a4);
+  border-radius: var(--app-radius-card);
+  overflow-x: hidden;
+}
+
+.rank-entry-row {
+  padding: 6px var(--space-3);
+  border-bottom: 1px solid var(--gray-a3);
+}
+
+.rank-entry-cover {
+  width: 42px;
+  height: 56px;
+  flex-shrink: 0;
+  display: block;
+  object-fit: cover;
+  border: 1px solid var(--gray-a4);
+  border-radius: var(--app-radius-control);
+  background: var(--gray-a3);
+}
+
+.rank-entry-cover-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gray-10);
+  font-family: var(--display-font-family, var(--app-font-family));
+  font-size: var(--font-size-4);
+  letter-spacing: 0.02em;
+}
+
+.rank-entry-row:last-child {
+  border-bottom: 0;
+}
+
+.rank-entry-row:hover {
+  background: var(--gray-a2);
+}
+
+.rank-entry-rank {
+  width: 24px;
+  flex-shrink: 0;
+  font-family: var(--display-font-family, var(--app-font-family));
+  font-variant-numeric: tabular-nums;
+  color: var(--gray-11);
+}
+
+.rank-entry-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.rank-entry-title {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--gray-12);
+  font-size: var(--font-size-2);
+  text-decoration: none;
+}
+
+.rank-entry-title:hover {
+  color: var(--accent-11);
+}
+
+.rank-entry-metric {
+  width: 84px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 列表右侧的变化单元格：固定宽度，箭头数字靠右，NEW 徽章居中收在格子里。 */
+.rank-change {
+  width: 44px;
+  flex-shrink: 0;
+}
+
+.rank-change-value {
+  justify-content: flex-end;
+  font-size: var(--font-size-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-change-value--up {
+  color: var(--red-11);
+}
+
+.rank-change-value--down {
+  color: var(--green-11);
+}
+
+.rank-change-value--flat {
+  color: var(--gray-9);
+}
+
+/* 面板 */
+.rank-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--gray-a4);
+  border-radius: var(--app-radius-card);
+  background: var(--gray-a2);
+}
+
+/* 分析区单行：标题一行、补充信息一行。列宽只有三分之一时，单行会被挤断。 */
+.rank-move-row {
+  min-width: 0;
+  padding: 2px 0;
+}
+
+.rank-move-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-move-meta {
+  display: block;
+  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-change-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-change-more {
+  padding-top: 2px;
+}
+
+.rank-row-index {
+  width: 20px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-row-meta {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-category-row {
+  padding: 3px 0;
+}
+
+.rank-category-name {
+  width: 104px;
+  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-category-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--gray-a3);
+  overflow: hidden;
+}
+
+.rank-category-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent-9);
+}
+
+.rank-category-count {
+  width: 96px;
+  flex-shrink: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 空状态与提示 */
+.rank-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 220px;
+  padding: var(--space-5);
+  border: 1px dashed var(--gray-a6);
+  border-radius: var(--app-radius-card);
+  text-align: center;
+}
+
+.rank-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--amber-a6);
+  border-radius: var(--app-radius-card);
+  background: var(--amber-a2);
+}
+
+.rank-base-select {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-1);
+  color: var(--gray-11);
+}
+
+.rank-base-select select {
+  height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--gray-a6);
+  border-radius: var(--app-radius-control);
+  background: var(--color-panel-solid);
+  color: var(--gray-12);
+  font-size: var(--font-size-1);
+}
+
+@media (max-width: 860px) {
+  .rt-Box.rank-page-root {
+    padding: var(--space-3) var(--space-3) 0;
+  }
+
+  .rt-Box.rank-page-body {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .rt-Box.rank-sidebar {
+    width: 100%;
+    max-height: 200px;
+  }
+
+  .rt-Box.rank-content {
+    overflow: visible;
+  }
+
+  .rank-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rank-insights,
+  .rank-summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rank-summary-group {
+    padding-left: 0;
+    padding-top: var(--space-2);
+    border-left: 0;
+    border-top: 1px solid var(--gray-a3);
+  }
+
+  .rank-summary-group:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .rank-insights-wide {
+    grid-column: auto;
+  }
+
+  .rank-list {
+    max-height: none;
+  }
+
+  .rank-entry-metric {
+    width: 64px;
+  }
+}

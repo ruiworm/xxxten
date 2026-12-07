@@ -1,36 +1,33 @@
 import { Box, Flex, IconButton, Tooltip } from "@radix-ui/themes";
-import { Bot, List, MessageSquareQuote, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { Bot, List, MessageSquareQuote, PanelRightOpen } from "lucide-react";
 import { motion } from "motion/react";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Panel, Group, Separator, type PanelImperativeHandle } from "react-resizable-panels";
+import { Panel, Group, Separator } from "react-resizable-panels";
 import { useParams } from "react-router";
 
 import "./writing-page.css";
 
 import { PanelLayoutLoading } from "@/components";
 import { AssistantSidebarHost, MobileAppSidebarTrigger, useAppShell } from "@/features/app-shell";
-import type { AssistantSidebarState } from "@/features/assistant";
+import { useAssistantPanelToggle, type AssistantSidebarState } from "@/features/assistant";
 import { useMobileSidebarSwipe } from "@/hooks/use-mobile-sidebar-swipe";
 import { usePersistedPanelLayout } from "@/hooks/use-persisted-panel-layout";
+import { isDesktopShell } from "@/lib/desktop-appearance-bridge";
 import { getLastChapterId, setLastChapterId } from "@/lib/local-db";
 
 import { ChapterEditor } from "../components/chapter-editor";
 import { EditorTabs, EmptyTabContent } from "../components/editor-tabs";
-import { NoteEditor } from "../components/note-editor";
 import { PageLoadingOverlay } from "../components/page-loading-overlay";
 import { WritingSidebar } from "../components/writing-sidebar";
 import { useCreateChapter } from "../hooks/use-chapters";
-import { useNoteTree } from "../hooks/use-notes";
 import { useCreateVolume, useVolumeTree } from "../hooks/use-volumes";
 import { isEmptyTab } from "../lib/tab.types";
 import { useTabsStore, useActiveTabId, useTabs, useTabsLoaded } from "../store/use-tabs-store";
 import { useWritingStore } from "../store/use-writing-store";
 
-const PANEL_LAYOUT_KEY = "panel-layout.writing";
+const PANEL_LAYOUT_KEY = "panel-layout.writing.v2";
 const PANEL_IDS = ["left-sidebar", "editor", "right-sidebar"];
-/** AI 面板折叠后再展开时，若没有记录过宽度就用这个默认值 */
-const DEFAULT_ASSISTANT_PANEL_SIZE = 500;
 const SummaryPanel = lazy(() =>
   import("../components/summary-panel").then((module) => ({ default: module.SummaryPanel })),
 );
@@ -71,7 +68,6 @@ export function WritingPage() {
 
   const activeTab = useMemo(() => tabs.find((t) => t.id === activeTabId), [tabs, activeTabId]);
   const activeRefId = useMemo(() => activeTab?.refId ?? null, [activeTab]);
-  const activeType = useMemo(() => activeTab?.type ?? "chapter", [activeTab]);
 
   const currentChapterId = useMemo(
     () => (activeTab?.type === "chapter" ? activeTab.refId : null),
@@ -84,8 +80,6 @@ export function WritingPage() {
 
   const { data: chaptersData, isLoading: isChaptersLoading } = useVolumeTree(projectId ?? "");
 
-  const { data: noteTreeData } = useNoteTree(projectId ?? "");
-
   const isPageLoading = !isTabsLoaded || isChaptersLoading;
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -97,42 +91,24 @@ export function WritingPage() {
     onSwipe: blurMobileEditorElement,
   });
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
-  const assistantPanelRef = useRef<PanelImperativeHandle | null>(null);
-  const assistantRestoreSizeRef = useRef(DEFAULT_ASSISTANT_PANEL_SIZE);
-  const [isAssistantPanelCollapsed, setIsAssistantPanelCollapsed] = useState(false);
+  // 折叠逻辑与角色页 / 世界书页共用同一个 hook，保证三处行为一致
+  const {
+    panelRef: assistantPanelRef,
+    isCollapsed: isAssistantPanelCollapsed,
+    toggle: toggleAssistantPanel,
+    handlePanelResize: handleAssistantPanelResize,
+  } = useAssistantPanelToggle();
 
   /**
-   * AI 面板折叠。v4 的 collapse() 在本项目里实测没有真正改变布局
-   * （内部 div 宽度归零但 Group 未重排，编辑器也不变宽），
-   * 因此直接用 resize() 控制尺寸，并记住折叠前的宽度用于恢复。
+   * 摘要面板是懒加载的（三个视图加起来近两千行），首次点开要现下载并解析分包，
+   * 实测冷启一次约 500ms，点下去就是「卡一下」。进入写作页后延迟预取一次，
+   * 之后点开基本是瞬开。
    */
-  const toggleAssistantPanel = useCallback(() => {
-    const panel = assistantPanelRef.current;
-    if (!panel) return;
-    const currentSize = panel.getSize().inPixels;
-    if (currentSize <= 1) {
-      panel.resize(assistantRestoreSizeRef.current || DEFAULT_ASSISTANT_PANEL_SIZE);
-      setIsAssistantPanelCollapsed(false);
-      return;
-    }
-    assistantRestoreSizeRef.current = currentSize;
-    panel.resize(0);
-    setIsAssistantPanelCollapsed(true);
-  }, []);
-
-  const handleAssistantPanelResize = useCallback(() => {
-    const panel = assistantPanelRef.current;
-    if (!panel) return;
-    // resize 触发的回调里尺寸可能尚未落地，推到下一帧再读。
-    requestAnimationFrame(() => {
-      setIsAssistantPanelCollapsed(panel.getSize().inPixels <= 1);
-    });
-  }, []);
-
-  // 首帧对齐：布局若被持久化为折叠状态，图标与文案要跟着变。
   useEffect(() => {
-    const panel = assistantPanelRef.current;
-    if (panel) setIsAssistantPanelCollapsed(panel.getSize().inPixels <= 1);
+    const timer = window.setTimeout(() => {
+      void import("../components/summary-panel");
+    }, 800);
+    return () => window.clearTimeout(timer);
   }, []);
   const [hasOpenedSummary, setHasOpenedSummary] = useState(false);
   const [hasEditorSelection, setHasEditorSelection] = useState(false);
@@ -156,24 +132,6 @@ export function WritingPage() {
     () => chaptersData?.volumes.flatMap((volume) => volume.chapters) ?? [],
     [chaptersData],
   );
-
-  const allNotes = useMemo(() => {
-    if (!noteTreeData) return [];
-    const notes: { id: string; title: string }[] = [];
-    const walk = (categories: typeof noteTreeData.categories) => {
-      for (const cat of categories) {
-        for (const n of cat.notes) {
-          notes.push({ id: n.id, title: n.title });
-        }
-        walk(cat.categories);
-      }
-    };
-    walk(noteTreeData.categories);
-    for (const n of noteTreeData.rootNotes) {
-      notes.push({ id: n.id, title: n.title });
-    }
-    return notes;
-  }, [noteTreeData]);
 
   const hasInitialized = useRef(false);
   const initialChapterNavigationSequenceRef = useRef(0);
@@ -207,9 +165,10 @@ export function WritingPage() {
   }, [allChapters, chaptersData, isChaptersLoading, syncTabsWithChapters, isTabsLoaded]);
 
   useEffect(() => {
-    if (!isTabsLoaded || !noteTreeData) return;
-    syncTabs(allNotes, "note");
-  }, [allNotes, noteTreeData, syncTabs, isTabsLoaded]);
+    if (!isTabsLoaded) return;
+    // 笔记已迁移到独立的「笔记」页，清理历史版本遗留的笔记标签页
+    syncTabs([], "note");
+  }, [isTabsLoaded, syncTabs]);
 
   useEffect(() => {
     if (!isMobile || !isTabsLoaded || tabs.length <= 1) return;
@@ -293,51 +252,37 @@ export function WritingPage() {
   }, [currentChapterId, isMobile]);
 
   const handleSelectItem = useCallback(
-    (refId: string, title: string, type: "chapter" | "note" = "chapter") => {
+    (refId: string, title: string) => {
       if (isMobile) {
-        openSingleTab(refId, title, type);
+        openSingleTab(refId, title);
         setIsSidebarOpen(false);
         return;
       }
 
-      openTab(refId, title, type);
+      openTab(refId, title);
     },
     [openSingleTab, openTab, isMobile],
   );
 
   const handleChapterSelect = useCallback(
     (chapterId: string, chapterTitle: string) => {
-      handleSelectItem(chapterId, chapterTitle, "chapter");
+      handleSelectItem(chapterId, chapterTitle);
     },
     [handleSelectItem],
   );
 
   const handleEditorScrollPositionChange = useCallback(
-    (type: "chapter" | "note", entityId: string, scrollTop: number) => {
-      updateTabScrollPosition(`${type}:${entityId}`, scrollTop);
+    (entityId: string, scrollTop: number) => {
+      updateTabScrollPosition(`chapter:${entityId}`, scrollTop);
     },
     [updateTabScrollPosition],
   );
 
   const handleChapterScrollPositionChange = useCallback(
     (chapterId: string, scrollTop: number) => {
-      handleEditorScrollPositionChange("chapter", chapterId, scrollTop);
+      handleEditorScrollPositionChange(chapterId, scrollTop);
     },
     [handleEditorScrollPositionChange],
-  );
-
-  const handleNoteScrollPositionChange = useCallback(
-    (noteId: string, scrollTop: number) => {
-      handleEditorScrollPositionChange("note", noteId, scrollTop);
-    },
-    [handleEditorScrollPositionChange],
-  );
-
-  const handleNoteSelect = useCallback(
-    (noteId: string, noteTitle: string) => {
-      handleSelectItem(noteId, noteTitle, "note");
-    },
-    [handleSelectItem],
   );
 
   const handleShowEmptyTab = useCallback(() => {
@@ -414,7 +359,6 @@ export function WritingPage() {
     <WritingSidebar
       projectId={projectId}
       onChapterSelect={handleChapterSelect}
-      onNoteSelect={handleNoteSelect}
       isAgentLocked={isAgentLocked}
       onAddToConversation={isViewingSubagent ? undefined : handleAddToConversation}
       initialCurrentChapterNavigationKey={initialCurrentChapterNavigationKey}
@@ -463,25 +407,15 @@ export function WritingPage() {
 
                 <Box className="writing-page-content-fill">
                   {activeTabId && !isEmptyTab(activeTabId) ? (
-                    activeType === "note" ? (
-                      <NoteEditor
-                        noteId={activeRefId}
-                        scrollTop={activeEditorScrollTop}
-                        projectId={projectId}
-                        isAgentLocked={isAgentLocked}
-                        onScrollPositionChange={handleNoteScrollPositionChange}
-                      />
-                    ) : (
-                      <ChapterEditor
-                        chapterId={activeRefId}
-                        scrollTop={activeEditorScrollTop}
-                        isAgentLocked={isAgentLocked}
-                        onScrollPositionChange={handleChapterScrollPositionChange}
-                        onAddToConversation={
-                          isViewingSubagent ? undefined : handleAddToConversation
-                        }
-                      />
-                    )
+                    <ChapterEditor
+                      chapterId={activeRefId}
+                      scrollTop={activeEditorScrollTop}
+                      isAgentLocked={isAgentLocked}
+                      onScrollPositionChange={handleChapterScrollPositionChange}
+                      onAddToConversation={
+                        isViewingSubagent ? undefined : handleAddToConversation
+                      }
+                    />
                   ) : (
                     <EmptyTabContent
                       onCreateNew={handleCreateNewChapter}
@@ -497,27 +431,14 @@ export function WritingPage() {
             <Panel
               id="right-sidebar"
               panelRef={assistantPanelRef}
-              defaultSize={500}
-              minSize={300}
+              data-collapsed={String(isAssistantPanelCollapsed)}
+              defaultSize={300}
+              minSize={280}
               maxSize={600}
-              collapsible
-              collapsedSize={0}
               onResize={handleAssistantPanelResize}
             >
               <Box className="writing-page-sidebar writing-page-sidebar--right">
-                <Tooltip content={t("assistant.collapsePanel")}>
-                  <IconButton
-                    className="assistant-panel-collapse-button"
-                    variant="ghost"
-                    color="gray"
-                    highContrast
-                    size="1"
-                    aria-label={t("assistant.collapsePanel")}
-                    onClick={toggleAssistantPanel}
-                  >
-                    <PanelRightClose size={15} />
-                  </IconButton>
-                </Tooltip>
+                {/* 折叠/展开入口统一放在桌面壳标题栏（最小化键左侧），面板内不再放按钮 */}
                 <AssistantSidebarHost
                   projectId={projectId}
                   onStateChange={setAssistantState}
@@ -591,25 +512,15 @@ export function WritingPage() {
 
               <Box className="writing-page-content-fill">
                 {activeTabId && !isEmptyTab(activeTabId) ? (
-                  activeType === "note" ? (
-                    <NoteEditor
-                      noteId={activeRefId}
-                      scrollTop={activeEditorScrollTop}
-                      projectId={projectId}
-                      isAgentLocked={isAgentLocked}
-                      onScrollPositionChange={handleNoteScrollPositionChange}
-                    />
-                  ) : (
-                    <ChapterEditor
-                      chapterId={activeRefId}
-                      scrollTop={activeEditorScrollTop}
-                      isAgentLocked={isAgentLocked}
-                      onScrollPositionChange={handleChapterScrollPositionChange}
-                      onAddToConversation={isViewingSubagent ? undefined : handleAddToConversation}
-                      onSelectionChange={setHasEditorSelection}
-                      addSelectionToConversationRef={addSelectionToConversationRef}
-                    />
-                  )
+                  <ChapterEditor
+                    chapterId={activeRefId}
+                    scrollTop={activeEditorScrollTop}
+                    isAgentLocked={isAgentLocked}
+                    onScrollPositionChange={handleChapterScrollPositionChange}
+                    onAddToConversation={isViewingSubagent ? undefined : handleAddToConversation}
+                    onSelectionChange={setHasEditorSelection}
+                    addSelectionToConversationRef={addSelectionToConversationRef}
+                  />
                 ) : (
                   <EmptyTabContent
                     onCreateNew={handleCreateNewChapter}
@@ -634,7 +545,6 @@ export function WritingPage() {
                 <WritingSidebar
                   projectId={projectId}
                   onChapterSelect={handleChapterSelect}
-                  onNoteSelect={handleNoteSelect}
                   isAgentLocked={isAgentLocked}
                   onAddToConversation={isViewingSubagent ? undefined : handleAddToConversation}
                   compact
@@ -649,8 +559,11 @@ export function WritingPage() {
         )}
       </Box>
 
-      {/* AI 面板折叠后宽度为 0，内部按钮不可见，这里提供常驻的展开入口 */}
-      {!isMobile && isAssistantPanelCollapsed ? (
+      {/*
+        AI 面板折叠后宽度为 0，桌面壳里由标题栏按钮展开；
+        浏览器里没有壳层，保留页面内的兜底入口。
+      */}
+      {!isMobile && isAssistantPanelCollapsed && !isDesktopShell() ? (
         <Tooltip content={t("assistant.expandPanel")}>
           <IconButton
             style={{

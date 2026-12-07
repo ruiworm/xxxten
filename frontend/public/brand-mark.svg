@@ -1,4 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="84" height="84" viewBox="0 0 84 84" role="img" aria-label="NovelForge">
   <title>NovelForge</title>
-  <path d="M 9.50 9.50 L 9.50 74.50 M 74.50 9.50 L 74.50 74.50 M 9.50 11.40 L 74.50 72.60" fill="none" stroke="#231f20" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="none" stroke="#231f20" stroke-linejoin="round">
+    <path d="M42 9 L71 38 L42 76 L13 38 Z" stroke-width="8.5"/>
+    <path d="M42 41 L42 64" stroke-width="6.5" stroke-linecap="round"/>
+  </g>
+  <circle cx="42" cy="35" r="6" fill="#231f20"/>
 </svg>

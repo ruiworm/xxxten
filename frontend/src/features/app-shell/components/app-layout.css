@@ -1,5 +1,5 @@
 .app-layout-root {
-  --app-status-bar-height: 22px;
+  --app-status-bar-height: 26px;
 
   display: flex;
   flex-direction: column;

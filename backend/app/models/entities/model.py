@@ -34,6 +34,8 @@ class Model(SQLModel, table=True):
         presence_penalty: Presence Penalty 参数（LLM 专用）。
         repetition_penalty: Repetition Penalty 参数（LLM 专用）。
         max_tokens: Max Tokens 参数（LLM 专用）。
+        thinking: 思考模式（"" 跟随模型默认、on 强制开启、off 强制关闭）。
+        extra_params: 额外请求参数（JSON 对象文本，原样并入请求体）。
         context_length: 上下文长度（LLM 专用）。
         input_price: 普通输入价格（美元/百万 token）。
         output_price: 输出价格（美元/百万 token）。
@@ -68,6 +70,16 @@ class Model(SQLModel, table=True):
     presence_penalty: float | None = Field(default=None, ge=-2.0, le=2.0)
     repetition_penalty: float | None = Field(default=None, ge=0.0, le=2.0)
     max_tokens: int | None = Field(default=None, ge=1)
+    thinking: str = Field(
+        default="",
+        max_length=10,
+        description='Thinking mode: "" (follow model default), "on", or "off"',
+    )
+    extra_params: str = Field(
+        default="",
+        max_length=4000,
+        description="Extra request body fields as a JSON object text",
+    )
     context_length: int = Field(default=DEFAULT_CONTEXT_LENGTH, ge=0, le=MAX_CONTEXT_LENGTH)
     input_price: float = Field(default=0.0, ge=0.0)
     output_price: float = Field(default=0.0, ge=0.0)

@@ -20,6 +20,7 @@ from app.models.clients.model_params import (
     DEFAULT_TOP_P,
     with_default,
 )
+from app.models.clients.provider_tuning import normalize_extra_params, normalize_thinking
 from app.models.repos import model_repo
 from app.storage.repos import retrieval_index_repo
 
@@ -112,6 +113,8 @@ class ModelService:
         presence_penalty: float | None = DEFAULT_PRESENCE_PENALTY,
         repetition_penalty: float | None = DEFAULT_REPETITION_PENALTY,
         max_tokens: int | None = None,
+        thinking: str = "",
+        extra_params: str = "",
         context_length: int = DEFAULT_CONTEXT_LENGTH,
         input_price: float = 0.0,
         output_price: float = 0.0,
@@ -138,12 +141,17 @@ class ModelService:
             presence_penalty: Presence Penalty 参数（LLM）。
             repetition_penalty: Repetition Penalty 参数（LLM）。
             max_tokens: Max Tokens 参数（LLM）。
+            thinking: 思考模式（空跟随模型默认、on 强制开启、off 强制关闭）。
+            extra_params: 额外请求参数（JSON 对象文本）。
             dimensions: Embedding 维度（Embedding）。
         Returns:
             创建的模型实例。
         """
         if await model_repo.exists_by_name(session, name):
             raise ValueError("模型名称已存在")
+
+        thinking = normalize_thinking(thinking)
+        extra_params = normalize_extra_params(extra_params)
 
         if task_type != "llm":
             temperature = None
@@ -184,6 +192,8 @@ class ModelService:
             presence_penalty=presence_penalty,
             repetition_penalty=repetition_penalty,
             max_tokens=max_tokens,
+            thinking=thinking,
+            extra_params=extra_params,
             context_length=context_length,
             input_price=input_price,
             output_price=output_price,
@@ -212,6 +222,8 @@ class ModelService:
         presence_penalty: float | None = None,
         repetition_penalty: float | None = None,
         max_tokens: int | None = None,
+        thinking: str | None = None,
+        extra_params: str | None = None,
         context_length: int | None = None,
         input_price: float | None = None,
         output_price: float | None = None,
@@ -240,6 +252,8 @@ class ModelService:
             presence_penalty: Presence Penalty 参数。
             repetition_penalty: Repetition Penalty 参数。
             max_tokens: Max Tokens 参数。
+            thinking: 思考模式（空跟随模型默认、on 强制开启、off 强制关闭）。
+            extra_params: 额外请求参数（JSON 对象文本）。
             dimensions: Embedding 维度。
         Returns:
             更新后的模型实例。
@@ -290,6 +304,10 @@ class ModelService:
             presence_penalty=presence_penalty,
             repetition_penalty=repetition_penalty,
             max_tokens=max_tokens,
+            thinking=normalize_thinking(thinking) if thinking is not None else None,
+            extra_params=(
+                normalize_extra_params(extra_params) if extra_params is not None else None
+            ),
             context_length=context_length,
             input_price=input_price,
             output_price=output_price,

@@ -290,6 +290,8 @@ async def _build_model_config_from_record(session: Any, record_id: str) -> dict[
         "min_p": model.min_p,
         "top_a": model.top_a,
         "max_tokens": model.max_tokens,
+        "thinking": getattr(model, "thinking", ""),
+        "extra_params": getattr(model, "extra_params", ""),
         "frequency_penalty": model.frequency_penalty,
         "presence_penalty": model.presence_penalty,
         "repetition_penalty": model.repetition_penalty,

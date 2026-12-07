@@ -111,22 +111,19 @@ function buildFontStack(fontFamily: string, systemFontFamily: string, fallbacks:
 }
 
 /**
- * 应用字体到页面
+ * 应用正文字体到页面
+ *
+ * 只写入 --app-font-family：界面壳层固定使用 --ui-font-family（无衬线），
+ * 用户选择的字体只作用于正文域（编辑器、稿件预览），避免 12px 的控件
+ * 跟着换成衬线或手写体后难以辨认。
  * @param fontFamily 字体族名称
  */
 export function applyFontFamily(fontFamily: string): void {
   // 构建完整的字体栈
   const fontStack = buildFontStack(fontFamily, SYSTEM_FONT_FAMILY, appFontFallbacks);
 
-  // 应用到文档根元素
-  document.documentElement.style.fontFamily = fontStack;
+  // 应用到文档根元素，供 .tiptap-editor / 稿件预览等正文容器继承
   document.documentElement.style.setProperty("--app-font-family", fontStack);
-
-  // 同时更新 radix-themes 的字体变量
-  const radixThemesEl = document.querySelector(".radix-themes");
-  if (radixThemesEl instanceof HTMLElement) {
-    radixThemesEl.style.setProperty("--default-font-family", fontStack);
-  }
 
   publishDesktopAppearance({ fontFamily: fontStack, persist: true });
 }

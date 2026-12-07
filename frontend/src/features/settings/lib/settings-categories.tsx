@@ -2,8 +2,8 @@ import {
   Bell,
   Bot,
   Brain,
-  Cable,
   Database,
+  FileCode2,
   FileText,
   Globe,
   MessagesSquare,
@@ -34,6 +34,7 @@ export type SettingsCategory =
   | "rules"
   | "skills"
   | "agents"
+  | "prompts"
   | "advanced";
 
 interface SettingsCategoryItem {
@@ -57,11 +58,6 @@ export const SETTINGS_BASIC_CATEGORIES: SettingsCategoryItem[] = [
     id: "editor",
     icon: <Type size={16} />,
     labelKey: "settings.editor",
-  },
-  {
-    id: "connections",
-    icon: <Cable size={16} />,
-    labelKey: "settings.connections",
   },
   {
     id: "models",
@@ -129,6 +125,11 @@ export const SETTINGS_ADVANCED_CATEGORIES: SettingsCategoryItem[] = [
     id: "agents",
     icon: <Bot size={16} />,
     labelKey: "settings.agents",
+  },
+  {
+    id: "prompts",
+    icon: <FileCode2 size={16} />,
+    labelKey: "settings.prompts",
   },
   {
     id: "advanced",

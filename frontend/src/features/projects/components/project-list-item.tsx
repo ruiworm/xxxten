@@ -6,14 +6,13 @@
 
 import { Box, Card, Flex, Text, IconButton, Tooltip } from "@radix-ui/themes";
 import { Edit2, Trash2, BookOpen } from "lucide-react";
-import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
 import type { Project } from "@/lib/project.types";
 import { formatRelativeTime } from "@/lib/time-utils";
 
-const MotionCard = motion.create(Card);
+import "./project-card.css";
 
 interface ProjectListItemProps {
   project: Project;
@@ -30,13 +29,10 @@ export function ProjectListItem({ project, onEdit, onDelete }: ProjectListItemPr
   };
 
   return (
-    <MotionCard
+    <Card
       size="2"
+      className="project-list-item"
       style={{ cursor: "pointer" }}
-      initial={{ opacity: 0, x: -20 }}
-      animate={{ opacity: 1, x: 0 }}
-      whileHover={{ x: 4 }}
-      transition={{ duration: 0.2 }}
       onClick={handleClick}
     >
       <Flex
@@ -157,6 +153,6 @@ export function ProjectListItem({ project, onEdit, onDelete }: ProjectListItemPr
           </Tooltip>
         </Flex>
       </Flex>
-    </MotionCard>
+    </Card>
   );
 }

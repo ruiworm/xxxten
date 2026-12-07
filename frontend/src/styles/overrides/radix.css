@@ -1,63 +1,125 @@
 .radix-themes {
-  --default-font-family: var(--app-font-family);
+  --default-font-family: var(--ui-font-family);
   font-family: var(--default-font-family);
 }
 
-.radix-themes[data-accent-color="gray"] {
-  --accent-1: #fafafa;
-  --accent-2: #f5f5f5;
-  --accent-3: #e5e5e5;
-  --accent-4: #d4d4d4;
-  --accent-5: #a3a3a3;
-  --accent-6: #737373;
-  --accent-7: #525252;
-  --accent-8: #404040;
-  --accent-9: #000000;
-  --accent-10: #1a1a1a;
-  --accent-11: #000000;
-  --accent-12: #000000;
-  --accent-a1: rgba(0, 0, 0, 0.02);
-  --accent-a2: rgba(0, 0, 0, 0.05);
-  --accent-a3: rgba(0, 0, 0, 0.1);
-  --accent-a4: rgba(0, 0, 0, 0.15);
-  --accent-a5: rgba(0, 0, 0, 0.3);
-  --accent-a6: rgba(0, 0, 0, 0.45);
-  --accent-a7: rgba(0, 0, 0, 0.6);
-  --accent-a8: rgba(0, 0, 0, 0.75);
-  --accent-a9: rgba(0, 0, 0, 0.95);
-  --accent-a10: rgba(0, 0, 0, 0.98);
-  --accent-a11: rgba(0, 0, 0, 1);
-  --accent-a12: rgba(0, 0, 0, 1);
-  --accent-contrast: #ffffff;
+/*
+ * 强调色不再在这里写死。旧版把 [data-accent-color="gray"] 的十二级色阶
+ * 硬编码成纯灰，导致 theme.ts 生成的主色永远被覆盖；现在统一由
+ * applyThemePalette 以行内变量的形式注入，主题色才能真正生效。
+ */
+
+/* ---------------------------------------------------------------
+ * 视觉语言：细描边分层，弱阴影，控制件小而方，正文区靠留白
+ * --------------------------------------------------------------- */
+
+/* 全站 lucide 图标统一描边，避免 1.5 / 2 / 2.5 混排 */
+.radix-themes .lucide {
+  stroke-width: 1.7;
 }
 
-.radix-themes.dark[data-accent-color="gray"] {
-  --accent-1: #0a0a0a;
-  --accent-2: #1a1a1a;
-  --accent-3: #262626;
-  --accent-4: #333333;
-  --accent-5: #525252;
-  --accent-6: #737373;
-  --accent-7: #a3a3a3;
-  --accent-8: #d4d4d4;
-  --accent-9: #ffffff;
-  --accent-10: #f5f5f5;
-  --accent-11: #ffffff;
-  --accent-12: #ffffff;
-  --accent-a1: rgba(255, 255, 255, 0.02);
-  --accent-a2: rgba(255, 255, 255, 0.05);
-  --accent-a3: rgba(255, 255, 255, 0.1);
-  --accent-a4: rgba(255, 255, 255, 0.15);
-  --accent-a5: rgba(255, 255, 255, 0.3);
-  --accent-a6: rgba(255, 255, 255, 0.45);
-  --accent-a7: rgba(255, 255, 255, 0.6);
-  --accent-a8: rgba(255, 255, 255, 0.75);
-  --accent-a9: rgba(255, 255, 255, 0.95);
-  --accent-a10: rgba(255, 255, 255, 0.98);
-  --accent-a11: rgba(255, 255, 255, 1);
-  --accent-a12: rgba(255, 255, 255, 1);
-  --accent-contrast: #000000;
+.radix-themes {
+  --app-control-border: color-mix(in srgb, var(--theme-border) 78%, transparent);
+
+  /* 圆角整体收一档：纸面风格要方一些，控件圆角不超过 6px */
+  --radius-1: 3px;
+  --radius-2: 4px;
+  --radius-3: 5px;
+  --radius-4: 7px;
+  --radius-5: 10px;
+  --radius-6: 14px;
 }
+
+/* 实心按钮：纸面上不要立体感，靠色块与字重区分 */
+.radix-themes .rt-BaseButton.rt-variant-solid {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-9) 88%, #000 12%);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.radix-themes .rt-BaseButton.rt-variant-solid:where(:not([data-accent-color]), [data-accent-color="gray"]) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-9) 82%, #000 18%);
+}
+
+.radix-themes .rt-BaseButton.rt-variant-soft {
+  color: var(--accent-11);
+  font-weight: 600;
+}
+
+/* 描边按钮：2px 的圆角差 + 发丝边，读起来更像纸张上的标签 */
+.radix-themes .rt-BaseButton.rt-variant-outline {
+  box-shadow: inset 0 0 0 1px var(--app-control-border);
+}
+
+/* 输入类控件统一底色与发丝内描边 */
+.radix-themes .rt-TextFieldRoot,
+.radix-themes .rt-TextAreaRoot,
+.radix-themes .rt-SelectTrigger {
+  box-shadow: inset 0 0 0 1px var(--app-control-border);
+  background-color: var(--theme-input-background);
+}
+
+.radix-themes .rt-TextFieldRoot:where(:focus-within),
+.radix-themes .rt-TextAreaRoot:where(:focus-within),
+.radix-themes .rt-SelectTrigger:where(:focus) {
+  box-shadow: inset 0 0 0 1px var(--accent-8);
+}
+
+/* 浮层与对话框：一层暖色描边取代默认的冷灰投影 */
+.radix-themes .rt-PopoverContent,
+.radix-themes .rt-DropdownMenuContent,
+.radix-themes .rt-ContextMenuContent,
+.radix-themes .rt-HoverCardContent {
+  border-radius: var(--app-radius-card);
+  box-shadow: var(--app-shadow-popover);
+}
+
+.radix-themes .rt-DialogContent {
+  border-radius: var(--app-radius-panel);
+  box-shadow: var(--app-shadow-dialog);
+}
+
+.radix-themes .rt-AlertDialogContent {
+  border-radius: var(--app-radius-panel);
+  box-shadow: var(--app-shadow-dialog);
+}
+
+.radix-themes .rt-ScrollAreaScrollbar {
+  border-radius: 999px;
+}
+
+/* 危险操作平时保持中性，悬停才报警，避免整页到处红点 */
+.radix-themes .rt-IconButton.project-card-delete:hover {
+  color: var(--red-11);
+  background-color: var(--red-a3);
+}
+
+/* 表格与分割线统一成主题发丝色 */
+.radix-themes .rt-TableRootTable :where(th, td) {
+  border-color: var(--theme-border-subtle);
+}
+
+.radix-themes .rt-Separator {
+  background-color: var(--theme-border-subtle);
+}
+
+/* 分段控件：选中格用纸白 + 细阴影，不要跟着主色发红 */
+.radix-themes .rt-SegmentedControlRoot {
+  background-color: var(--theme-input-background);
+}
+
+.radix-themes .rt-SegmentedControlItem[data-state="on"] {
+  color: var(--gray-12);
+  background-color: var(--theme-panel-background);
+  box-shadow: 0 1px 2px rgb(60 45 25 / 12%);
+}
+
+/* 卡片：默认改成可描边的纸片，而不是带灰底的通栏块 */
+.radix-themes .rt-Card:where(.rt-variant-surface) {
+  box-shadow: inset 0 0 0 1px var(--theme-border-subtle);
+  background-color: var(--theme-panel-background);
+}
+
 
 [data-radix-popper-content-wrapper] + button,
 button[data-state="open"],
@@ -135,16 +197,12 @@ button[data-state="closed"] {
 }
 
 .rt-SelectContent {
-  box-shadow:
-    0 0 0 1px var(--gray-a5),
-    0 8px 20px -14px var(--black-a6) !important;
+  box-shadow: var(--app-shadow-popover) !important;
 }
 
 .dark .rt-SelectContent,
 .radix-themes.dark .rt-SelectContent {
-  box-shadow:
-    0 0 0 1px var(--gray-a6),
-    0 10px 24px -16px var(--black-a9) !important;
+  box-shadow: var(--app-shadow-popover) !important;
 }
 
 .rt-IconButton.rt-variant-ghost {
@@ -195,9 +253,15 @@ button[data-state="closed"] {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
 }
 
+/*
+ * 摘要面板的遮罩。
+ * 原来对整屏做 backdrop-filter: blur(2px)，每次开合都要把 1440px 宽的底图
+ * 重新模糊一遍；在没有 GPU 合成（Electron 回落到软件渲染）的机器上实测
+ * 首开要 500ms+，点开就是「卡一下」。改成纯色半透明遮罩后同一路径降到几十毫秒，
+ * 观感几乎无差别。
+ */
 .rt-DialogOverlay:has(.summary-panel-content) {
-  background: color-mix(in srgb, var(--gray-12) 24%, transparent);
-  backdrop-filter: blur(2px);
+  background: color-mix(in srgb, var(--gray-12) 30%, transparent);
   animation-duration: 0.22s;
   animation-timing-function: ease;
   animation-fill-mode: both;

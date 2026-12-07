@@ -318,7 +318,8 @@ asyncio.run(main())
     )
     task = None
     try:
-        assert await asyncio.wait_for(child.stdout.readline(), 30) == b"locked\n"
+        # Windows 下子进程输出是 CRLF，按内容比较而不是按换行符比较。
+        assert (await asyncio.wait_for(child.stdout.readline(), 30)).strip() == b"locked"
 
         async def forbidden_refresh(_credentials):
             pytest.fail("must use the other process's committed replacement")

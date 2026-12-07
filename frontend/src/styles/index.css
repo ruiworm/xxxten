@@ -13,3 +13,36 @@
     min-height: 0;
   }
 }
+
+/*
+ * AI 面板（及所有 react-resizable-panels 面板）折叠/展开过渡。
+ *
+ * 该库用 flex-grow 分配布局：折叠时 AI 面板 grow→0、编辑器 grow 反向变大。
+ * flex-grow 是 CSS 可动画的 number 属性，给 Panel 加 transition 即可平滑过渡，
+ * 不必改库内部（resize() 的 minSize/collapsible snap 只作用于布局态，不影响渲染层插值）。
+ *
+ * 拖拽分隔条时库会把 Separator 标为 data-separator="active"，
+ * 此时用 :has() 禁用过渡，避免拖拽粘滞。
+ */
+[data-group] > [data-panel] {
+  transition: flex-grow 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-group]:has(> [data-separator="active"]) > [data-panel] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-group] > [data-panel] {
+    transition: none;
+  }
+}
+
+/*
+ * AI 面板折叠：面板本身是「非 collapsible」（拖拽到 minSize 会硬性停住，不会自动折叠）。
+ * 折叠改由 JS 状态的 data-collapsed 驱动，用 !important 覆盖库写的内联 flex-grow，
+ * 配合上面的 transition 仍有收起/展开动画。
+ */
+[data-panel][data-collapsed="true"] {
+  flex-grow: 0 !important;
+}

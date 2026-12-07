@@ -1,14 +1,21 @@
 .app-sidebar-nav-item {
+  position: relative;
   width: 100%;
-  border-radius: var(--radius-3);
+  border-radius: var(--app-radius-control);
   justify-content: flex-start;
   text-decoration: none;
   overflow: hidden;
-  color: var(--gray-11);
+  color: var(--theme-muted-foreground);
   background: transparent;
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+    background-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.12s ease;
+}
+
+/* 按下反馈改用 CSS，不再让 motion 做 scale（避免和路由重渲染抢主线程） */
+.app-sidebar-nav-item:active {
+  transform: scale(0.97);
 }
 
 .app-sidebar-nav-item:hover {
@@ -16,13 +23,80 @@
   background: var(--theme-list-hover-background);
 }
 
+/*
+ * 选中项用「书脊」表达：左侧一条 2px 主色竖条 + 极淡的主色底。
+ * 比整块反色安静，也更贴纸面质感。
+ *
+ * 底色与竖条由常驻的 pill 绘制，切换导航时旧项淡出、新项淡入并轻微放大，
+ * 过渡只碰 opacity / transform —— 走合成器，不触发布局，页面重渲染也不掉帧。
+ */
 .app-sidebar-nav-item[data-active="true"] {
-  color: var(--gray-12);
-  background: var(--theme-hover-background);
+  color: var(--accent-11);
+}
+
+.app-sidebar-nav-item__pill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--accent-9) 10%, transparent);
+  pointer-events: none;
+}
+
+/*
+ * 只有带 data-visible 的 pill 才走 CSS 淡入（底部工具排）。
+ * 竖排导航组的 pill 由 motion 的 layoutId 驱动、自己写 inline transform，
+ * 不能再挂 CSS transition，否则两套变换会互相打架。
+ */
+.app-sidebar-nav-item__pill[data-visible] {
+  transition:
+    opacity 0.18s ease,
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-sidebar-nav-item__pill[data-visible="false"] {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+/*
+ * 跨组切换（项目库 ↔ 项目内 ↔ 底部工具区）时导航项会整体重挂载，
+ * 普通 CSS 过渡对「首次渲染」不生效，@starting-style 让它也淡入。
+ * 不支持的引擎会忽略这条，退化为直接出现。
+ */
+@starting-style {
+  .app-sidebar-nav-item__pill[data-visible="true"] {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+.app-sidebar-nav-item__pill::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 2px;
+  height: 18px;
+  border-radius: 0 2px 2px 0;
+  background: var(--accent-9);
+  transform: translateY(-50%);
+}
+
+/* 图标与文字压在底色之上 */
+.app-sidebar-nav-item__icon-box,
+.app-sidebar-nav-item__label {
+  position: relative;
+  z-index: 1;
+}
+
+/* hover 加深只作用在已出现的选中块上，用 box-shadow 内描边避免重算背景色 */
+.app-sidebar-nav-item[data-active="true"]:hover .app-sidebar-nav-item__pill {
+  box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--accent-9) 4%, transparent);
 }
 
 .app-sidebar-action-button[data-accent-color="gray"] {
-  color: var(--gray-11);
+  color: var(--theme-muted-foreground);
   background: transparent;
   transition:
     background-color 0.15s ease,
@@ -39,11 +113,26 @@
   text-decoration: none;
 }
 
-.app-sidebar-nav-item__icon-box {
-}
-
 .app-sidebar-nav-item__icon {
   flex-shrink: 0;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 选中时图标极轻微放大，切换过程中跟着高亮块一起「活」起来 */
+.app-sidebar-nav-item[data-active="true"] .app-sidebar-nav-item__icon {
+  transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar-nav-item,
+  .app-sidebar-nav-item__pill[data-visible],
+  .app-sidebar-nav-item__icon {
+    transition: none;
+  }
+
+  .app-sidebar-nav-item[data-active="true"] .app-sidebar-nav-item__icon {
+    transform: none;
+  }
 }
 
 .app-sidebar-nav-item__label {

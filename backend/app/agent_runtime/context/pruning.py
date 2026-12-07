@@ -3,9 +3,10 @@ from dataclasses import replace
 
 from app.agent_runtime.context.compaction.tokens import count_text_tokens
 from app.agent_runtime.context.types import ContextMessage
-
-PRUNE_PROTECTED_TOKENS = 100_000
-PRUNE_MINIMUM_TOKENS = 20_000
+from app.agent_runtime.context_defaults import (
+    PRUNE_MINIMUM_TOKENS,
+    PRUNE_PROTECTED_TOKENS,
+)
 OLD_TOOL_OUTPUT_PLACEHOLDER = "[Old tool result content cleared]"
 _PROTECTED_TOOL_NAMES = frozenset(
     {

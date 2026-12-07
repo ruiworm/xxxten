@@ -1,7 +1,7 @@
-import { IconButton, Tooltip, DropdownMenu } from "@radix-ui/themes";
-import { Languages, Moon, Settings, Sun, SunMoon } from "lucide-react";
+import { IconButton, Tooltip } from "@radix-ui/themes";
 import { motion } from "motion/react";
 
+import { LanguageIcon, MoonIcon, SettingsIcon, SunIcon, SystemThemeIcon } from "@/components/app-icons";
 import type { ThemeMode } from "@/lib/theme";
 
 import { SIDEBAR_ICON_SIZE, sidebarActionButtonStyle } from "./app-sidebar.constants";
@@ -12,12 +12,11 @@ interface SidebarActionsProps {
   isExpanded: boolean;
   shouldAnimateTheme: boolean;
   languageLabel: string;
+  languageTooltip: string;
   settingsLabel: string;
   toggleThemeLabel: string;
   themeTooltip: string;
-  languages: Array<{ code: string; name: string }>;
-  currentLanguage: string;
-  onLanguageChange: (language: string) => void;
+  onToggleLanguage: () => void;
   onToggleTheme: () => void;
   onOpenSettings: () => void;
 }
@@ -28,12 +27,11 @@ export function SidebarActions({
   isExpanded,
   shouldAnimateTheme,
   languageLabel,
+  languageTooltip,
   settingsLabel,
   toggleThemeLabel,
   themeTooltip,
-  languages,
-  currentLanguage,
-  onLanguageChange,
+  onToggleLanguage,
   onToggleTheme,
   onOpenSettings,
 }: SidebarActionsProps) {
@@ -41,43 +39,30 @@ export function SidebarActions({
 
   return (
     <>
+      {/* 只有中英两种语言，点一下直接换，不再弹选择菜单 */}
       <motion.div
         layout
         transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
       >
-        <DropdownMenu.Root>
-          <Tooltip
-            content={languageLabel}
-            side={tooltipSide}
+        <Tooltip
+          content={languageTooltip}
+          side={tooltipSide}
+        >
+          <IconButton
+            variant="ghost"
+            color="gray"
+            size="2"
+            className="app-sidebar-action-button"
+            onClick={onToggleLanguage}
+            aria-label={languageLabel}
+            style={sidebarActionButtonStyle}
           >
-            <DropdownMenu.Trigger>
-              <IconButton
-                variant="ghost"
-                color="gray"
-                size="2"
-                className="app-sidebar-action-button"
-                aria-label={languageLabel}
-                style={sidebarActionButtonStyle}
-              >
-                <Languages
-                  size={SIDEBAR_ICON_SIZE}
-                  color="currentColor"
-                />
-              </IconButton>
-            </DropdownMenu.Trigger>
-          </Tooltip>
-          <DropdownMenu.Content side={tooltipSide}>
-            {languages.map((lang) => (
-              <DropdownMenu.Item
-                key={lang.code}
-                onSelect={() => onLanguageChange(lang.code)}
-              >
-                {lang.name}
-                {currentLanguage === lang.code && " ✓"}
-              </DropdownMenu.Item>
-            ))}
-          </DropdownMenu.Content>
-        </DropdownMenu.Root>
+            <LanguageIcon
+              size={SIDEBAR_ICON_SIZE}
+              color="currentColor"
+            />
+          </IconButton>
+        </Tooltip>
       </motion.div>
 
       <motion.div
@@ -109,17 +94,17 @@ export function SidebarActions({
               }}
             >
               {themeMode === "system" ? (
-                <SunMoon
+                <SystemThemeIcon
                   size={SIDEBAR_ICON_SIZE}
                   color="currentColor"
                 />
               ) : themeMode === "light" ? (
-                <Moon
+                <MoonIcon
                   size={SIDEBAR_ICON_SIZE}
                   color="currentColor"
                 />
               ) : (
-                <Sun
+                <SunIcon
                   size={SIDEBAR_ICON_SIZE}
                   color="currentColor"
                 />
@@ -146,7 +131,7 @@ export function SidebarActions({
             aria-label={settingsLabel}
             style={sidebarActionButtonStyle}
           >
-            <Settings
+            <SettingsIcon
               size={SIDEBAR_ICON_SIZE}
               color="currentColor"
             />

@@ -44,3 +44,47 @@
   background: transparent !important;
   color: var(--red-9) !important;
 }
+
+/* 向导第二步：测试成功后在这里勾模型。
+   1160px 宽的弹窗里列表不需要铺满，限高到 46vh，下面的已选计数和一排按钮始终可见。 */
+.connection-models-scroll {
+  max-height: 46vh;
+  min-height: 180px;
+  padding-right: var(--space-1);
+}
+
+.connection-model-row {
+  border-radius: var(--radius-2);
+  cursor: pointer;
+}
+
+.connection-model-row[data-checked="true"] {
+  background: var(--accent-a2);
+}
+
+.connection-model-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.connection-model-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 模型 ID 是标识符，用界面无衬线，别跟着正文字体走 */
+.connection-model-id {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--ui-font-family);
+}
+
+/* 「该服务商没有返回模型」这类说明会挤按钮，限制宽度让它折行而不是把按钮顶走 */
+.connection-form-dialog__hint {
+  flex: 1 1 240px;
+  min-width: 0;
+}

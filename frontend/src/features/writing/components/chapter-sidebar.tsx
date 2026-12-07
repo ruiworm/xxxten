@@ -543,7 +543,7 @@ export function ChapterSidebar({
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        background: "var(--color-background)",
+        background: "var(--theme-sidebar-background)",
       }}
     >
       <SidebarToolbar

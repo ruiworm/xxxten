@@ -147,16 +147,33 @@
 }
 
 /*
- * 「新建角色」与「关系图谱」并排各占一半。
+ * 「新建角色」与「关系图谱」并排各占一半、中间留 8px。
  *
- * Radix 的 ghost 变体会切到 box-sizing: content-box + height: fit-content，
- * 与 soft 变体的 border-box + 固定高度不一致，直接用 flex 等分会被内容宽度带偏
- * （实测 8px 偏差，且两个按钮高度不同）。这里统一盒模型、宽度与内边距后，
- * flex 的 1 1 0 才能稳定对半分。
+ * 这条路反复踩：容器换过 Radix Flex / 原生 div，按钮试过 flex:1、grid 1fr、
+ * space-between + calc，结果都是「间距消失 + 右侧溢出 8px」——
+ * flex 的 grow 分配在这个容器里始终多算 8px（疑似 Radix 按钮 box-sizing 差异）。
+ * 最终改用固定基值：flex: 0 0 calc(50% - 4px)，不让它 grow，
+ * 两枚正好 100% - 8px，加 gap 8px 刚好铺满。不要再改回 flex:1。
  */
-.characters-list .characters-list-create-button {
-  flex: 1 1 0;
-  width: 0;
+.characters-list .characters-list-create-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 0;
+}
+
+/* 间距用 margin：该容器上 gap 实测不生效（computed 有值但不占位） */
+.characters-list
+  .characters-list-create-row
+  > .characters-list-create-button
+  + .characters-list-create-button {
+  margin-left: var(--space-2);
+}
+
+.characters-list .characters-list-create-row > .characters-list-create-button {
+  flex: 0 0 calc(50% - var(--space-1));
+  width: calc(50% - var(--space-1));
+  max-width: calc(50% - var(--space-1));
   min-width: 0;
   box-sizing: border-box;
   height: var(--base-button-height, 32px);

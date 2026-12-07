@@ -1,9 +1,9 @@
-import { Badge, Box, Flex, IconButton, Text } from "@radix-ui/themes";
+import { Badge, Box, Flex, IconButton, Separator, Text } from "@radix-ui/themes";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { Fragment, useState, useCallback, useEffect, useMemo } from "react";
+import { Fragment, lazy, Suspense, useState, useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Spinner, toast } from "@/components";
@@ -18,6 +18,12 @@ import {
 import { OVERALL_INDEX_STATUS_QUERY_KEY } from "@/lib/index-status";
 
 import "./settings-dialog.css";
+
+const PromptChainsPage = lazy(() =>
+  import("@/features/prompt-chains/pages/prompt-chains-page").then((module) => ({
+    default: module.PromptChainsPage,
+  })),
+);
 
 import type { ThemeSettings } from "@/lib/theme";
 import { serializeThemeConfig } from "@/lib/theme";
@@ -98,6 +104,7 @@ const CATEGORY_TITLE_KEY_MAP: Record<SettingsCategory, string> = {
   rules: "settings.rules",
   skills: "settings.skills",
   agents: "settings.agents",
+  prompts: "settings.prompts",
   advanced: "settings.advanced",
 };
 
@@ -279,7 +286,11 @@ export function SettingsContent({
   );
 
   const isSplitPanelCategory =
-    activeCategory === "agents" || activeCategory === "skills" || activeCategory === "rules";
+    activeCategory === "agents" ||
+    activeCategory === "skills" ||
+    activeCategory === "rules" ||
+    // 提示词编辑是三栏 resizable 布局，需要占满内容区、禁止外层滚动
+    activeCategory === "prompts";
   const shouldUseFormPagePadding =
     activeCategory === "general" ||
     activeCategory === "personalization" ||
@@ -459,19 +470,27 @@ export function SettingsContent({
                 onSettingsChange={handleSettingsChange}
               />
             ) : null}
-            {activeCategory === "connections" ? (
-              <ConnectionsSettings
-                isAgentSettingsLocked={isAgentSettingsLocked}
-                isAgentSettingsLockLoading={isAgentSettingsLockLoading}
-              />
-            ) : null}
-            {activeCategory === "models" ? (
-              <ModelsSettings
-                activeTab={activeModelTab}
-                onActiveTabChange={setActiveModelTab}
-                isAgentSettingsLocked={isAgentSettingsLocked}
-                isAgentSettingsLockLoading={isAgentSettingsLockLoading}
-              />
+            {/*
+              「提供商」与「模型」合并为一页：先配置连接，再在里面选模型。
+              旧的 connections 路由仍然落到这里，避免历史书签失效。
+            */}
+            {activeCategory === "models" || activeCategory === "connections" ? (
+              <Flex
+                direction="column"
+                gap="6"
+              >
+                <ConnectionsSettings
+                  isAgentSettingsLocked={isAgentSettingsLocked}
+                  isAgentSettingsLockLoading={isAgentSettingsLockLoading}
+                />
+                <Separator size="4" />
+                <ModelsSettings
+                  activeTab={activeModelTab}
+                  onActiveTabChange={setActiveModelTab}
+                  isAgentSettingsLocked={isAgentSettingsLocked}
+                  isAgentSettingsLockLoading={isAgentSettingsLockLoading}
+                />
+              </Flex>
             ) : null}
             {activeCategory === "index" ? (
               <IndexSettings
@@ -530,6 +549,11 @@ export function SettingsContent({
                 isAgentSettingsLocked={isAgentSettingsLocked}
                 isAgentSettingsLockLoading={isAgentSettingsLockLoading}
               />
+            ) : null}
+            {activeCategory === "prompts" ? (
+              <Suspense fallback={null}>
+                <PromptChainsPage />
+              </Suspense>
             ) : null}
             {activeCategory === "advanced" ? <AdvancedSettings /> : null}
           </>

@@ -7,3 +7,4 @@
 export { AssistantSidebar, type AssistantSidebarHandle } from "./components/assistant-sidebar";
 export * from "./lib/assistant.types";
 export * from "./lib/assistant-state.types";
+export { useAssistantPanelToggle } from "./hooks/use-assistant-panel-toggle";

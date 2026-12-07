@@ -14,7 +14,7 @@ DEFAULT_MIN_P: Final = 0.0
 DEFAULT_TOP_A: Final = 0.0
 DEFAULT_CONTEXT_LENGTH: Final = 128_000
 MAX_CONTEXT_LENGTH: Final = 2_000_000
-DEFAULT_REASONING_EFFORT: Final[ReasoningEffort] = "medium"
+DEFAULT_REASONING_EFFORT: Final[ReasoningEffort] = "auto"
 
 REASONING_EFFORT_VALUES: Final[frozenset[str]] = frozenset(
     {"auto", "low", "medium", "high", "xhigh", "max"}

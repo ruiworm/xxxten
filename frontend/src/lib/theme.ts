@@ -72,16 +72,21 @@ export const THEME_EXPORT_VERSION = 1 as const;
 const THEME_EXPORT_KEYS = ["format", "version", "light", "dark"] as const;
 const THEME_EXPORT_PALETTE_KEYS = ["accent", "gray", "background", "variables"] as const;
 
+/**
+ * 默认主题：浅色「纸墨朱砂」、深色「夜铸暖铜」。
+ * 保留 `classic` 这个 id 是为了让老买家已保存的主题设置继续命中，
+ * 不必做数据迁移；视觉上已经是全新的一套。
+ */
 const CLASSIC_LIGHT_PALETTE: ThemePalette = {
-  accent: "#000000",
-  gray: "#646464",
-  background: "#ffffff",
+  accent: "#b4453a",
+  gray: "#6e6558",
+  background: "#faf7f1",
 };
 
 const CLASSIC_DARK_PALETTE: ThemePalette = {
-  accent: "#ffffff",
-  gray: "#b4b4b4",
-  background: "#111111",
+  accent: "#d08a45",
+  gray: "#a0937f",
+  background: "#12100e",
 };
 
 const VSCODE_DARK_PALETTE: ThemePalette = {
@@ -518,6 +523,11 @@ function createRadixScaleVariables(
   return variables;
 }
 
+/**
+ * 下面这几组色阶已不参与默认主题的计算（默认主题改由 generateRadixColors 生成），
+ * 仅用来固定「主题变量键集合」，供自定义主题的导入导出做严格校验。
+ * 新增变量时必须同时更新这里，否则用户导出的主题文件会被判为非法。
+ */
 const CLASSIC_LIGHT_GRAY_VARIABLES = createRadixScaleVariables(
   "gray",
   [
@@ -730,6 +740,9 @@ const THEME_VARIABLE_NAMES = new Set([
   ...Object.keys(CLASSIC_LIGHT_GRAY_VARIABLES),
   ...Object.keys(CLASSIC_LIGHT_ACCENT_VARIABLES),
   ...Object.keys(CLASSIC_LIGHT_THEME_VARIABLES),
+  ...Object.keys(CLASSIC_DARK_GRAY_VARIABLES),
+  ...Object.keys(CLASSIC_DARK_ACCENT_VARIABLES),
+  ...Object.keys(CLASSIC_DARK_THEME_VARIABLES),
 ]);
 const THEME_VARIABLE_REFERENCE_PATTERN =
   /^var\(--(?:gray|accent)-(?:[1-9]|1[0-2]|a(?:[1-9]|1[0-2]))\)$/;
@@ -832,11 +845,11 @@ function getGeneratedVariables(palette: ThemePalette, appearance: ThemeAppearanc
     ...grayVariables,
     ...accentVariables,
     "--theme-background": generated.background,
-    "--theme-sidebar-background": backgroundScale[1],
+    "--theme-sidebar-background": backgroundScale[2],
     "--theme-panel-background": backgroundScale[1],
     "--theme-editor-background": generated.background,
     "--theme-editor-bar-background": backgroundScale[1],
-    "--theme-status-bar-background": backgroundScale[1],
+    "--theme-status-bar-background": backgroundScale[2],
     "--theme-input-background": backgroundScale[2],
     "--theme-foreground": grayScale[11],
     "--theme-muted-foreground": grayScale[10],
@@ -875,20 +888,8 @@ function buildThemeVariables(
     return { ...palette.variables };
   }
 
-  const classicPalette = appearance === "dark" ? CLASSIC_DARK_PALETTE : CLASSIC_LIGHT_PALETTE;
-  if (
-    presetId === DEFAULT_THEME_PRESET_ID ||
-    (palette.accent === classicPalette.accent &&
-      palette.gray === classicPalette.gray &&
-      palette.background === classicPalette.background)
-  ) {
-    return {
-      ...(appearance === "dark" ? CLASSIC_DARK_THEME_VARIABLES : CLASSIC_LIGHT_THEME_VARIABLES),
-      ...(appearance === "dark" ? CLASSIC_DARK_GRAY_VARIABLES : CLASSIC_LIGHT_GRAY_VARIABLES),
-      ...(appearance === "dark" ? CLASSIC_DARK_ACCENT_VARIABLES : CLASSIC_LIGHT_ACCENT_VARIABLES),
-    };
-  }
-
+  // 所有内置预设统一走同一套色阶生成逻辑：默认主题不再手写死色阶，
+  // 否则改配色就要同时维护四组十六进制值，必然失真。
   return getGeneratedVariables(palette, appearance);
 }
 

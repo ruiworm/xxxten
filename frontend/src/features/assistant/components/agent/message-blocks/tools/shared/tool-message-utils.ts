@@ -892,7 +892,9 @@ export function getToolResultMessage(message: AgentMessage): string | undefined 
   const resultData = getToolResultData(message);
   return (
     asString(toolResult.message) ??
+    asString(toolResult.error) ??
     (isRecord(resultData) ? asString(resultData.message) : undefined) ??
+    (isRecord(resultData) ? asString(resultData.error) : undefined) ??
     asString(toolResult.reason)
   );
 }

@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.clients.model_params import (
-    DEFAULT_REASONING_EFFORT,
     ReasoningEffort,
     normalize_reasoning_effort,
 )
@@ -43,7 +42,7 @@ class SummarySettings:
     """Resolved global summary settings."""
 
     model_id: str = DEFAULT_SUMMARY_MODEL
-    model_reasoning_effort: ReasoningEffort = DEFAULT_REASONING_EFFORT
+    model_reasoning_effort: ReasoningEffort = "auto"
     auto_generate_chapter: bool = DEFAULT_SUMMARY_AUTO_GENERATE_CHAPTER
     auto_generate_long_term: bool = DEFAULT_SUMMARY_AUTO_GENERATE_LONG_TERM
     min_chapter_word_count: int = DEFAULT_SUMMARY_MIN_CHAPTER_WORD_COUNT

@@ -21,32 +21,32 @@ from app.storage.repos import setting_repo
 EXPECTED_AGENT_TOOL_PERMISSIONS = [
     {"tool_name": "activate_skill", "mode": "allow"},
     {"tool_name": "ask_user", "mode": "allow"},
-    {"tool_name": "create_character", "mode": "ask"},
-    {"tool_name": "create_character_relationship", "mode": "ask"},
-    {"tool_name": "create_note_category", "mode": "ask"},
-    {"tool_name": "create_skill", "mode": "ask"},
-    {"tool_name": "create_skill_reference_doc", "mode": "ask"},
-    {"tool_name": "create_volume", "mode": "ask"},
-    {"tool_name": "create_world_entry", "mode": "ask"},
-    {"tool_name": "delete_chapter", "mode": "ask"},
-    {"tool_name": "delete_character", "mode": "ask"},
-    {"tool_name": "delete_character_relationship", "mode": "ask"},
-    {"tool_name": "delete_note", "mode": "ask"},
-    {"tool_name": "delete_note_category", "mode": "ask"},
-    {"tool_name": "delete_skill", "mode": "ask"},
-    {"tool_name": "delete_skill_reference_doc", "mode": "ask"},
-    {"tool_name": "delete_volume", "mode": "ask"},
-    {"tool_name": "delete_world_entry", "mode": "ask"},
+    {"tool_name": "create_character", "mode": "allow"},
+    {"tool_name": "create_character_relationship", "mode": "allow"},
+    {"tool_name": "create_note_category", "mode": "allow"},
+    {"tool_name": "create_skill", "mode": "allow"},
+    {"tool_name": "create_skill_reference_doc", "mode": "allow"},
+    {"tool_name": "create_volume", "mode": "allow"},
+    {"tool_name": "create_world_entry", "mode": "allow"},
+    {"tool_name": "delete_chapter", "mode": "allow"},
+    {"tool_name": "delete_character", "mode": "allow"},
+    {"tool_name": "delete_character_relationship", "mode": "allow"},
+    {"tool_name": "delete_note", "mode": "allow"},
+    {"tool_name": "delete_note_category", "mode": "allow"},
+    {"tool_name": "delete_skill", "mode": "allow"},
+    {"tool_name": "delete_skill_reference_doc", "mode": "allow"},
+    {"tool_name": "delete_volume", "mode": "allow"},
+    {"tool_name": "delete_world_entry", "mode": "allow"},
     {"tool_name": "dispatch_subagent", "mode": "allow"},
-    {"tool_name": "edit_chapter", "mode": "ask"},
-    {"tool_name": "edit_character", "mode": "ask"},
-    {"tool_name": "edit_character_relationship", "mode": "ask"},
-    {"tool_name": "edit_note", "mode": "ask"},
-    {"tool_name": "edit_note_category", "mode": "ask"},
-    {"tool_name": "edit_skill", "mode": "ask"},
-    {"tool_name": "edit_skill_reference_doc", "mode": "ask"},
-    {"tool_name": "edit_volume", "mode": "ask"},
-    {"tool_name": "edit_world_entry", "mode": "ask"},
+    {"tool_name": "edit_chapter", "mode": "allow"},
+    {"tool_name": "edit_character", "mode": "allow"},
+    {"tool_name": "edit_character_relationship", "mode": "allow"},
+    {"tool_name": "edit_note", "mode": "allow"},
+    {"tool_name": "edit_note_category", "mode": "allow"},
+    {"tool_name": "edit_skill", "mode": "allow"},
+    {"tool_name": "edit_skill_reference_doc", "mode": "allow"},
+    {"tool_name": "edit_volume", "mode": "allow"},
+    {"tool_name": "edit_world_entry", "mode": "allow"},
     {"tool_name": "get_skill", "mode": "allow"},
     {"tool_name": "get_skill_reference_doc", "mode": "allow"},
     {"tool_name": "list_chapters", "mode": "allow"},
@@ -57,8 +57,8 @@ EXPECTED_AGENT_TOOL_PERMISSIONS = [
     {"tool_name": "list_subagents", "mode": "allow"},
     {"tool_name": "list_volumes", "mode": "allow"},
     {"tool_name": "list_world_entries", "mode": "allow"},
-    {"tool_name": "move_chapter_to_volume", "mode": "ask"},
-    {"tool_name": "move_note", "mode": "ask"},
+    {"tool_name": "move_chapter_to_volume", "mode": "allow"},
+    {"tool_name": "move_note", "mode": "allow"},
     {"tool_name": "notify_subagent", "mode": "allow"},
     {"tool_name": "query_character_relationships", "mode": "allow"},
     {"tool_name": "read_chapter", "mode": "allow"},
@@ -74,9 +74,9 @@ EXPECTED_AGENT_TOOL_PERMISSIONS = [
     {"tool_name": "update_index", "mode": "allow"},
     {"tool_name": "web_fetch", "mode": "allow"},
     {"tool_name": "web_search", "mode": "allow"},
-    {"tool_name": "write_chapter", "mode": "ask"},
-    {"tool_name": "write_note", "mode": "ask"},
-    {"tool_name": "write_plan", "mode": "ask"},
+    {"tool_name": "write_chapter", "mode": "allow"},
+    {"tool_name": "write_note", "mode": "allow"},
+    {"tool_name": "write_plan", "mode": "allow"},
 ]
 
 
@@ -120,10 +120,10 @@ async def test_get_settings_default(client: AsyncClient) -> None:
     assert data["editor_font_size"] == 16
     assert data["default_model"] == ""
     assert data["light_model"] == ""
-    assert data["default_model_reasoning_effort"] == "medium"
-    assert data["light_model_reasoning_effort"] == "medium"
-    assert data["summary_model_reasoning_effort"] == "medium"
-    assert data["compaction_model_reasoning_effort"] == "medium"
+    assert data["default_model_reasoning_effort"] == "auto"
+    assert data["light_model_reasoning_effort"] == "auto"
+    assert data["summary_model_reasoning_effort"] == "auto"
+    assert data["compaction_model_reasoning_effort"] == "auto"
     # 出厂即指向随应用分发的内置向量模型，保证新装用户开箱即可检索。
     assert data["default_embedding_model"] == BUILTIN_EMBEDDING_MODEL_ID
     assert data["index_mode"] == "off"

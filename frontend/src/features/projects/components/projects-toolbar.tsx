@@ -68,7 +68,8 @@ export function ProjectsToolbar({
           </Button>
           <Button
             size="2"
-            variant="soft"
+            variant="outline"
+            color="gray"
             onClick={onImportClick}
           >
             <Upload size={16} />
@@ -99,7 +100,8 @@ export function ProjectsToolbar({
           <DropdownMenu.Root>
             <DropdownMenu.Trigger>
               <Button
-                variant="soft"
+                variant="ghost"
+                color="gray"
                 size="2"
                 style={{ padding: "0 8px" }}
               >

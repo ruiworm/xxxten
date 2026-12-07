@@ -1,0 +1,134 @@
+.notes-page {
+  height: 100%;
+  min-height: 0;
+  background: var(--color-background);
+}
+
+.notes-page-group {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--gray-a2);
+}
+
+.notes-page-group > [data-panel] {
+  min-height: 0;
+}
+
+.notes-page-sidebar {
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-background);
+}
+
+.notes-page-editor-shell {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--color-background);
+  display: flex;
+  flex-direction: column;
+}
+
+.rt-Box.notes-page-editor-shell--mobile {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.notes-page-content-fill {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-background);
+}
+
+.notes-page-mobile-layout {
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+}
+
+.notes-page-mobile-topbar {
+  min-height: 44px;
+  border-bottom: 1px solid var(--gray-a4);
+  background: var(--color-background);
+}
+
+.notes-page-mobile-sidebar-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: var(--color-overlay);
+}
+
+.notes-page-mobile-sidebar-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 11;
+  width: 320px;
+  min-width: 320px;
+  height: 100%;
+  overflow: hidden;
+  border-right: 1px solid var(--gray-a4);
+  background: var(--color-background);
+  will-change: transform;
+}
+
+.notes-page-separator {
+  position: relative;
+  width: 1px;
+  flex-shrink: 0;
+  background: transparent;
+  cursor: col-resize;
+  overflow: visible;
+  z-index: 12;
+}
+
+.notes-page-separator::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 8px;
+  transform: translateX(-50%);
+}
+
+.notes-page-separator::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0.3px;
+  transform: translateX(-50%);
+  background: var(--gray-a5);
+  transition:
+    width 0.18s ease,
+    background-color 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.resize-handle[data-separator]:hover::after {
+  width: 4px;
+  background: var(--gray-a7);
+}
+
+.resize-handle[data-separator][data-resize-handle-state="drag"] {
+  background-color: transparent !important;
+}
+
+.resize-handle[data-separator][data-resize-handle-state="drag"]::after {
+  width: 4px;
+  background: var(--accent-a5);
+}

@@ -10,6 +10,7 @@ import {
   History,
   Layers2,
   ListChevronsDownUp,
+  PanelRightClose,
   SquareArrowOutUpRight,
   SquarePen,
 } from "lucide-react";
@@ -58,7 +59,7 @@ import { useLlmModelOptions } from "@/lib/use-llm-model-options";
 import "./assistant-sidebar.css";
 
 import { useSubagentSession } from "../hooks/use-subagent-session";
-import { useTasks, useUpdateTask } from "../hooks/use-tasks";
+import { useTasks } from "../hooks/use-tasks";
 import {
   createRestoredPendingAgentAttachments,
   type PendingAgentAttachment,
@@ -86,7 +87,6 @@ import { AgentMessagesLoading } from "./agent/agent-messages";
 import { AgentSpecialPanels } from "./agent/agent-special-panels";
 import { getAgentSpecialPanels } from "./agent/agent-special-panels-state";
 import { AllTasksPage } from "./tasks/all-tasks-page";
-import { RecentTasksCard } from "./tasks/recent-tasks-card";
 
 interface AssistantSidebarProps {
   projectId: string;
@@ -375,7 +375,6 @@ export const AssistantSidebar = forwardRef<AssistantSidebarHandle, AssistantSide
     const scrollToBottomFnRef = useRef<(() => void) | null>(null);
 
     const { data: tasksData, refetch: refetchRecentTasks } = useTasks(projectId, { limit: 3 });
-    const updateTaskMutation = useUpdateTask();
     const { data: chaptersData } = useVolumeTree(projectId);
     const { data: summaryPanelData } = useSummaryPanel(projectId);
 
@@ -1124,26 +1123,6 @@ export const AssistantSidebar = forwardRef<AssistantSidebarHandle, AssistantSide
       [loadTaskById],
     );
 
-    const handleToggleFavorite = useCallback(
-      (taskId: string, isFavorited: boolean) => {
-        updateTaskMutation.mutate({
-          taskId,
-          data: { is_favorited: isFavorited },
-        });
-      },
-      [updateTaskMutation],
-    );
-
-    const handleRenameTask = useCallback(
-      async (taskId: string, title: string) => {
-        await updateTaskMutation.mutateAsync({
-          taskId,
-          data: { title },
-        });
-      },
-      [updateTaskMutation],
-    );
-
     const backToTaskList = useCallback(() => {
       taskLoadGenerationRef.current += 1;
       setSessionTotalUsage(createSessionTotalUsageState());
@@ -1366,9 +1345,31 @@ export const AssistantSidebar = forwardRef<AssistantSidebarHandle, AssistantSide
     }, [agentSidebar.sessionId, conversationState.entries, loadTaskById]);
 
     const recentTasks = tasksData?.items ?? [];
-    const hasRecentTasks = recentTasks.length > 0;
 
     const hasActiveTask = Boolean(parentConversationSessionId);
+
+    /**
+     * 默认展示最近一次对话：进入带 AI 面板的页面时，若当前没有会话，
+     * 自动加载该项目最近更新的任务会话来展示。
+     *
+     * 用 ref 按项目去重：用户主动「返回 / 新建任务」后不会被强行拉回旧对话，
+     * 否则 effect 会立刻把最近对话重新加载回来，导致「新建」无法进行。
+     */
+    const autoLoadedProjectIdRef = useRef<string | null>(null);
+    const loadTaskRef = useRef(loadTask);
+    loadTaskRef.current = loadTask;
+    const recentTasksRef = useRef(recentTasks);
+    recentTasksRef.current = recentTasks;
+    const latestRecentTaskId = recentTasks[0]?.id ?? null;
+
+    useEffect(() => {
+      if (view !== "tasks" || hasActiveTask || isLoadingTask) return;
+      if (!latestRecentTaskId) return;
+      if (autoLoadedProjectIdRef.current === projectId) return;
+      autoLoadedProjectIdRef.current = projectId;
+      const latestTask = recentTasksRef.current[0];
+      if (latestTask) void loadTaskRef.current(latestTask);
+    }, [projectId, view, hasActiveTask, isLoadingTask, latestRecentTaskId]);
 
     const shouldShowMobileToolbar = isMobileOverlay && view !== "allTasks" && !hasActiveTask;
 
@@ -1415,10 +1416,6 @@ export const AssistantSidebar = forwardRef<AssistantSidebarHandle, AssistantSide
         </button>
       </span>
     );
-    const headerBackLabel = isViewingSubagent
-      ? t("writing.aiSidebar.returnToPrimary")
-      : t("common.back");
-    const handleHeaderBack = isViewingSubagent ? handleReturnToPrimary : backToTaskList;
 
     return (
       <Flex
@@ -1429,9 +1426,31 @@ export const AssistantSidebar = forwardRef<AssistantSidebarHandle, AssistantSide
         {shouldShowMobileToolbar && (
           <Flex
             align="center"
+            justify="between"
             gap="2"
             className="ai-sidebar-mobile-toolbar"
           >
+            <Flex
+              align="center"
+              gap="2"
+            >
+              <IconButton
+                variant="ghost"
+                color="gray"
+                highContrast
+                size="2"
+                onClick={openAllTasks}
+                aria-label={t("assistant.conversationHistory")}
+              >
+                <History size={16} />
+              </IconButton>
+              <Text
+                size="2"
+                weight="medium"
+              >
+                {t("assistant.mobileTitle")}
+              </Text>
+            </Flex>
             <IconButton
               variant="ghost"
               color="gray"
@@ -1440,14 +1459,8 @@ export const AssistantSidebar = forwardRef<AssistantSidebarHandle, AssistantSide
               onClick={onClose}
               aria-label={t("common.close")}
             >
-              <ArrowLeft size={18} />
+              <PanelRightClose size={18} />
             </IconButton>
-            <Text
-              size="2"
-              weight="medium"
-            >
-              {t("assistant.mobileTitle")}
-            </Text>
           </Flex>
         )}
 
@@ -1464,16 +1477,37 @@ export const AssistantSidebar = forwardRef<AssistantSidebarHandle, AssistantSide
                 gap="2"
                 className="ai-sidebar-task-title-wrap"
               >
-                <IconButton
-                  variant="ghost"
-                  color="gray"
-                  highContrast
-                  size="1"
-                  onClick={handleHeaderBack}
-                  aria-label={headerBackLabel}
-                >
-                  <ArrowLeft size={16} />
-                </IconButton>
+                <Tooltip content={t("assistant.conversationHistory")}>
+                  <IconButton
+                    variant="ghost"
+                    color="gray"
+                    highContrast
+                    size="1"
+                    onClick={openAllTasks}
+                    aria-label={t("assistant.conversationHistory")}
+                  >
+                    <History size={16} />
+                  </IconButton>
+                </Tooltip>
+                {/*
+                 * 普通会话不再提供「返回任务列表」——列表页已经下线，
+                 * 新建对话走右上角的方形笔按钮。只有 subagent 场景保留返回
+                 * （语义是「回到主会话」，不是回列表）。
+                 */}
+                {isViewingSubagent ? (
+                  <IconButton
+                    variant="ghost"
+                    color="gray"
+                    highContrast
+                    size="1"
+                    onClick={() => {
+                      void handleReturnToPrimary();
+                    }}
+                    aria-label={t("writing.aiSidebar.returnToPrimary")}
+                  >
+                    <ArrowLeft size={16} />
+                  </IconButton>
+                ) : null}
                 {isViewingSubagent ? (
                   <Flex
                     align="center"
@@ -1547,17 +1581,6 @@ export const AssistantSidebar = forwardRef<AssistantSidebarHandle, AssistantSide
                     aria-pressed={isSessionChangesOpen}
                   >
                     <FileDiff size={16} />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip content={t("assistant.history")}>
-                  <IconButton
-                    variant="ghost"
-                    color="gray"
-                    size="1"
-                    onClick={openAllTasks}
-                    aria-label={t("assistant.history")}
-                  >
-                    <History size={16} />
                   </IconButton>
                 </Tooltip>
                 <Tooltip content={t("assistant.newTask")}>
@@ -1690,6 +1713,37 @@ export const AssistantSidebar = forwardRef<AssistantSidebarHandle, AssistantSide
           </Box>
         )}
 
+        {/* 空态（无会话）顶部条：左上角常驻「对话记录」入口，与有会话时保持一致 */}
+        {view !== "allTasks" && !hasActiveTask && !isMobileOverlay && (
+          <Box className="ai-sidebar-header">
+            <Flex
+              align="center"
+              gap="2"
+              className="ai-sidebar-task-header-row"
+            >
+              <Tooltip content={t("assistant.conversationHistory")}>
+                <IconButton
+                  variant="ghost"
+                  color="gray"
+                  highContrast
+                  size="1"
+                  onClick={openAllTasks}
+                  aria-label={t("assistant.conversationHistory")}
+                >
+                  <History size={16} />
+                </IconButton>
+              </Tooltip>
+              <Text
+                size="2"
+                weight="medium"
+                className="ai-sidebar-task-title"
+              >
+                {t("assistant.mobileTitle")}
+              </Text>
+            </Flex>
+          </Box>
+        )}
+
         {shouldShowParentSubagentStrip ? (
           <Box className="ai-sidebar-subagent-strip-wrap">
             <ActiveSubagentList
@@ -1770,15 +1824,6 @@ export const AssistantSidebar = forwardRef<AssistantSidebarHandle, AssistantSide
                   onOpenChanges={handleOpenChangeSummary}
                   onAtBottomChange={setIsMessagesAtBottom}
                   scrollToBottomFnRef={scrollToBottomFnRef}
-                />
-              ) : !hasActiveTask ? (
-                <RecentTasksCard
-                  tasks={recentTasks}
-                  hasRecentTasks={hasRecentTasks}
-                  onTaskClick={loadTask}
-                  onToggleFavorite={handleToggleFavorite}
-                  onRenameTask={handleRenameTask}
-                  onViewAll={openAllTasks}
                 />
               ) : (
                 agentSidebar.MessagesComponent

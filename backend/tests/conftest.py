@@ -23,6 +23,7 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 
 from app.api.exceptions import register_exception_handlers
+from app.rank.router import router as rank_router
 from app.api.routers import (
     agent_rules,
     agent_definitions,
@@ -123,6 +124,7 @@ def _create_test_app() -> FastAPI:
     test_app.include_router(agent_runtime.router, prefix="/api/v1/agent")
     test_app.include_router(background.router, prefix="/api/v1")
     test_app.include_router(dashboard.router, prefix="/api/v1")
+    test_app.include_router(rank_router, prefix="/api/v1")
     register_exception_handlers(test_app)
     return test_app
 

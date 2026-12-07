@@ -45,15 +45,15 @@
 }
 
 .theme-preset-option-icon[data-theme-option="classic"][data-theme-appearance="light"] {
-  border-color: var(--gray-7);
-  background: #ffffff;
-  color: #111111;
+  border-color: #e2d7c4;
+  background: #faf7f1;
+  color: #b4453a;
 }
 
 .theme-preset-option-icon[data-theme-option="classic"][data-theme-appearance="dark"] {
-  border-color: #3a3a3a;
-  background: #111111;
-  color: #eeeeee;
+  border-color: #3a2f25;
+  background: #12100e;
+  color: #d08a45;
 }
 
 .theme-preset-option-icon[data-theme-option="one-dark"][data-theme-appearance="light"] {

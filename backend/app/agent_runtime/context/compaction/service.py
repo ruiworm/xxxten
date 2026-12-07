@@ -195,6 +195,8 @@ async def compact_window(
                 "min_p": record.min_p,
                 "top_a": record.top_a,
                 "max_tokens": record.max_tokens,
+                "thinking": getattr(record, "thinking", ""),
+                "extra_params": getattr(record, "extra_params", ""),
                 "frequency_penalty": record.frequency_penalty,
                 "presence_penalty": record.presence_penalty,
                 "repetition_penalty": record.repetition_penalty,

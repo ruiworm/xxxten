@@ -6,7 +6,7 @@
 
 import { Box, Flex, Text, Dialog, Button, Skeleton, IconButton, Tooltip } from "@radix-ui/themes";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Bot, List } from "lucide-react";
+import { Bot, List, PanelRightOpen } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,7 +18,7 @@ import "./world-info-page.css";
 import { PanelLayoutLoading } from "@/components";
 import { toast } from "@/components/toast";
 import { AssistantSidebarHost, MobileAppSidebarTrigger, useAppShell } from "@/features/app-shell";
-import type { AssistantSidebarState } from "@/features/assistant";
+import { useAssistantPanelToggle, type AssistantSidebarState } from "@/features/assistant";
 import { useMobileSidebarSwipe } from "@/hooks/use-mobile-sidebar-swipe";
 import { usePersistedPanelLayout } from "@/hooks/use-persisted-panel-layout";
 import {
@@ -34,6 +34,7 @@ import {
   batchToggleWorldInfoEntries,
 } from "@/lib/api-client";
 import { getPreference, getRecentProjects, setPreference } from "@/lib/local-db";
+import { isDesktopShell } from "@/lib/desktop-appearance-bridge";
 import type {
   WorldInfoEntry,
   WorldInfoEntryBrief,
@@ -53,7 +54,7 @@ import {
 
 const LAST_PROJECT_KEY = "worldInfo.lastProjectId";
 const LAST_ENTRY_KEY = "worldInfo.lastEntryId";
-const PANEL_LAYOUT_KEY = "panel-layout.world-info";
+const PANEL_LAYOUT_KEY = "panel-layout.world-info.v2";
 const PANEL_IDS = ["left-sidebar", "editor", "right-sidebar"];
 
 function generateUniqueEntryName(baseName: string, entries: WorldInfoEntryBrief[]): string {
@@ -74,7 +75,7 @@ export function WorldInfoPage() {
   const navigate = useNavigate();
   const { projectId: routeProjectId } = useParams<{ projectId: string }>();
   const queryClient = useQueryClient();
-  const { closeAssistantSidebar, isMobile, openAssistantSidebar } = useAppShell();
+  const { isMobile, openAssistantSidebar } = useAppShell();
 
   const {
     currentWorldInfoId,
@@ -108,6 +109,14 @@ export function WorldInfoPage() {
   const [scrollToLine, setScrollToLine] = useState<number | null>(null);
   const skipEntryRestoreWorldInfoIdRef = useRef<string | null>(null);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
+  // 与写作页 / 角色页共用同一套折叠逻辑，入口在桌面壳标题栏
+  const {
+    panelRef: assistantPanelRef,
+    isCollapsed: isAssistantPanelCollapsed,
+    toggle: toggleAssistantPanel,
+    handlePanelResize: handleAssistantPanelResize,
+  } = useAssistantPanelToggle();
+
   const [assistantState, setAssistantState] = useState<AssistantSidebarState>({
     agentStatus: "idle",
     isAgentRunning: false,
@@ -403,16 +412,6 @@ export function WorldInfoPage() {
     },
   });
 
-  const handleSelectProject = useCallback(
-    (projectId: string) => {
-      setCurrentProject(projectId || null);
-      setIsCreatingEntry(false);
-      setSidebarOpen(false);
-      closeAssistantSidebar();
-    },
-    [closeAssistantSidebar, setCurrentProject, setSidebarOpen],
-  );
-
   /** 处理创建条目 */
   const handleCreateEntry = useCallback(() => {
     if (currentWorldInfoId) {
@@ -610,9 +609,6 @@ export function WorldInfoPage() {
   // 侧边栏内容
   const sidebarContent = currentProjectId ? (
     <EntryList
-      projects={projects}
-      currentProjectId={currentProjectId}
-      onSelectProject={handleSelectProject}
       onImport={() => setImportDialogOpen(true)}
       entries={entries}
       onCreateEntry={handleCreateEntry}
@@ -828,10 +824,12 @@ export function WorldInfoPage() {
 
               <Panel
                 id="right-sidebar"
-                defaultSize={500}
-                minSize={300}
+                panelRef={assistantPanelRef}
+                data-collapsed={String(isAssistantPanelCollapsed)}
+                defaultSize={300}
+                minSize={280}
                 maxSize={600}
-                collapsible={false}
+                onResize={handleAssistantPanelResize}
               >
                 <Box className="world-info-page-sidebar world-info-page-sidebar--right">
                   {agentSidebarContent}
@@ -933,6 +931,32 @@ export function WorldInfoPage() {
       </Flex>
 
       {isMobile && currentProjectId ? agentSidebarContent : null}
+
+      {/*
+        AI 面板折叠后宽度为 0，桌面壳里由标题栏按钮展开；
+        浏览器里没有壳层，保留页面内的兜底入口（与写作页一致）。
+      */}
+      {!isMobile && currentProjectId && isAssistantPanelCollapsed && !isDesktopShell() ? (
+        <Tooltip content={t("assistant.expandPanel")}>
+          <IconButton
+            style={{
+              position: "absolute",
+              top: "50%",
+              right: 8,
+              zIndex: 20,
+              transform: "translateY(-50%)",
+              boxShadow: "0 1px 6px var(--gray-a4)",
+            }}
+            variant="soft"
+            color="gray"
+            size="1"
+            aria-label={t("assistant.expandPanel")}
+            onClick={toggleAssistantPanel}
+          >
+            <PanelRightOpen size={16} />
+          </IconButton>
+        </Tooltip>
+      ) : null}
 
       <ImportWorldInfoDialog
         open={importDialogOpen}

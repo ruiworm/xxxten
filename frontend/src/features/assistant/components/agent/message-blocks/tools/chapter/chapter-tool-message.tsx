@@ -18,7 +18,11 @@ import type { AgentMessage } from "@/lib/agent.types";
 import "./chapter-tool-message.css";
 
 import { ToolBody, ToolNotice, ToolTextBlock } from "../shared/tool-message-shared";
-import { getChapterPayload, getToolResultMessage } from "../shared/tool-message-utils";
+import {
+  getChapterPayload,
+  getToolErrorMessage,
+  getToolResultMessage,
+} from "../shared/tool-message-utils";
 
 interface ChapterToolMessageProps {
   message: AgentMessage;
@@ -53,10 +57,19 @@ export function ChapterToolMessage({ message }: ChapterToolMessageProps) {
   }
 
   if (isMutationTool) {
+    // 工具真的失败时优先显示原始报错，否则用户只会看到「未返回章节差异」这种
+    // 无法行动的兜底文案（先手动建空章再让 AI 写，曾经就卡在这里）。
+    const errorText = getToolErrorMessage(message);
     return (
       <ToolBody>
-        <ToolNotice title={i18n.t("assistant.tools.noChapterDiff")}>
-          {getToolResultMessage(message) ?? i18n.t("assistant.tools.noChapterDiffDescription")}
+        <ToolNotice
+          title={
+            errorText ? i18n.t("assistant.tools.toolError") : i18n.t("assistant.tools.noChapterDiff")
+          }
+        >
+          {errorText ??
+            getToolResultMessage(message) ??
+            i18n.t("assistant.tools.noChapterDiffDescription")}
         </ToolNotice>
       </ToolBody>
     );

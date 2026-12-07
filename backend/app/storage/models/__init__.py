@@ -19,6 +19,7 @@ from app.storage.models.character import Character, CharacterRelationship, Revis
 from app.storage.models.chapter import Chapter
 from app.storage.models.chapter_summary import ChapterSummary
 from app.storage.models.commit import Commit
+from app.rank.models import RankEntry, RankSnapshot
 from app.storage.models.project import Project
 from app.storage.models.prompt_chain_version import PromptChainVersion
 from app.storage.models.prompt_entry import PromptEntry
@@ -65,6 +66,8 @@ __all__ = [
     "ModelProviderOAuthRegistration",
     "Note",
     "NoteCategory",
+    "RankEntry",
+    "RankSnapshot",
     "Project",
     "PromptChainVersion",
     "PromptEntry",

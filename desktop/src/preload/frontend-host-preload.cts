@@ -37,7 +37,11 @@ ipcRenderer.on("openfic:zoom-factor", (_event, zoomFactor: unknown) => {
  * 壳层标题栏位于 webview 之外，无法直接调用前端路由或侧边栏状态。
  * 这里把壳层的两个操作转发成页面内事件，由前端各自的 hook 接管。
  */
-const SHELL_COMMANDS = ["openfic:navigate", "openfic:toggle-sidebar"] as const;
+const SHELL_COMMANDS = [
+  "openfic:navigate",
+  "openfic:toggle-sidebar",
+  "openfic:toggle-assistant",
+] as const;
 
 for (const channel of SHELL_COMMANDS) {
   ipcRenderer.on(channel, (_event, detail: unknown) => {
@@ -80,6 +84,13 @@ contextBridge.exposeInMainWorld("openficDesktopHost", {
   },
   publishDocumentTitle: (title: unknown): void => {
     ipcRenderer.sendToHost("openfic:document-title", title);
+  },
+  /**
+   * 当前页面是否挂了 AI 对话面板。项目库、仪表盘这类页面没有面板，
+   * 标题栏据此隐藏右侧的 AI 开关，避免按钮点了没反应。
+   */
+  publishAssistantAvailability: (available: unknown): void => {
+    ipcRenderer.sendToHost("openfic:assistant-availability", available);
   },
   publishSocketDiagnostic: (payload: unknown): void => {
     ipcRenderer.sendToHost("openfic:socket-diagnostic", payload);

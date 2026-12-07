@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from "react";
-import { ArrowLeft, ArrowRight, Minus, PanelLeft, Square, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Minus, PanelLeft, PanelRight, Square, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 interface DesktopHeaderProps {
@@ -10,6 +10,10 @@ interface DesktopHeaderProps {
   /** 当前正在写的小说标题；未进入项目时为空串。 */
   documentTitle: string;
   onToggleSidebar: () => void;
+  /** 折叠/展开写作页右侧的 AI 对话面板。 */
+  onToggleAssistant: () => void;
+  /** 当前页面是否有 AI 面板；没有时（项目库首页等）隐藏该按钮。 */
+  showAssistantToggle?: boolean;
 }
 
 type WindowShortcut =
@@ -64,6 +68,8 @@ export function DesktopHeader({
   onGoForward,
   documentTitle,
   onToggleSidebar,
+  onToggleAssistant,
+  showAssistantToggle = true,
 }: DesktopHeaderProps) {
   const { t } = useTranslation();
   const [zoomFactor, setZoomFactor] = useState(1);
@@ -185,6 +191,19 @@ export function DesktopHeader({
       </div>
 
       <div className="desktop-titlebar-actions">
+        {/* AI 对话面板开关：与窗口按钮同高同级，靠左一格，视觉上归到「应用操作」一侧。
+            项目库、仪表盘这类没有面板的页面不显示，避免点了没反应。 */}
+        {showAssistantToggle ? (
+          <button
+            className="titlebar-button titlebar-button-assistant"
+            aria-label={t("desktop.header.toggleAssistant")}
+            title={t("desktop.header.toggleAssistant")}
+            type="button"
+            onClick={onToggleAssistant}
+          >
+            <PanelRight size={15} strokeWidth={2} />
+          </button>
+        ) : null}
         <button
           className="titlebar-button"
           aria-label={t("desktop.header.minimizeWindow")}

@@ -61,6 +61,8 @@ class LLMConfig:
     presence_penalty: float | None = 0.0
     repetition_penalty: float | None = 1.0
     reasoning_effort: ReasoningEffort | None = None
+    thinking: str = ""
+    extra_params: str = ""
     request_timeout: int = DEFAULT_LLM_TIMEOUT
 
 
@@ -126,6 +128,8 @@ class LLMClient:
                 presence_penalty=config.presence_penalty,
                 repetition_penalty=config.repetition_penalty,
                 reasoning_effort=config.reasoning_effort,
+                thinking=config.thinking,
+                extra_params=config.extra_params,
             )
         )
 

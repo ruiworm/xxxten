@@ -32,6 +32,7 @@ declare global {
       publishAppearance: (payload: DesktopAppearancePayload) => void;
       publishLanguage: (language: LanguageCode) => void;
       publishDocumentTitle: (title: string) => void;
+      publishAssistantAvailability: (available: boolean) => void;
       publishSocketDiagnostic: (payload: SocketDiagnosticPayload) => void;
       openFolder: (folderPath: string) => void;
       openOpenAICodexAuthorization: (url: string) => Promise<void>;
@@ -41,6 +42,14 @@ declare global {
 
 export function publishDesktopAppearance(payload: DesktopAppearancePayload): void {
   window.openficDesktopHost?.publishAppearance(payload);
+}
+
+/**
+ * 是否运行在桌面壳里（Electron 的 webview 有 preload 注入的 host 对象）。
+ * 浏览器里直接开前端时没有壳层标题栏，需要保留页面内的兜底入口。
+ */
+export function isDesktopShell(): boolean {
+  return typeof window !== "undefined" && Boolean(window.openficDesktopHost);
 }
 
 export function publishDesktopLanguage(language: LanguageCode): void {
@@ -57,6 +66,14 @@ export function publishDesktopDocumentTitle(title: string): void {
 
 export function publishSocketDiagnostic(payload: SocketDiagnosticPayload): void {
   window.openficDesktopHost?.publishSocketDiagnostic?.(payload);
+}
+
+/**
+ * 告诉桌面壳当前页面有没有 AI 对话面板。
+ * 项目库 / 仪表盘没有面板，壳层据此隐藏标题栏右侧的 AI 开关。
+ */
+export function publishDesktopAssistantAvailability(available: boolean): void {
+  window.openficDesktopHost?.publishAssistantAvailability?.(available);
 }
 
 export function openDesktopFolder(folderPath: string): void {

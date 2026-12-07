@@ -204,6 +204,11 @@ export function App() {
   const [startupProgress, setStartupProgress] = useState<StartupProgressEvent | null>(null);
   /** 由前端上报的「正在写的小说」标题，标题栏居中显示。 */
   const [documentTitle, setDocumentTitle] = useState("");
+  /**
+   * 当前页面是否有 AI 对话面板。默认 true：未收到上报时保持旧行为，
+   * 收到 false（项目库首页等）才隐藏标题栏右侧的 AI 开关。
+   */
+  const [assistantAvailable, setAssistantAvailable] = useState(true);
   const [frontendWebview, setFrontendWebview] = useState<FrontendWebviewElement | null>(null);
   const [webviewNavigation, setWebviewNavigation] = useState<WebviewNavigationState>(EMPTY_WEBVIEW_NAVIGATION);
   const startupRequestId = useRef(0);
@@ -331,6 +336,10 @@ export function App() {
       }
       if (channel === "openfic:document-title") {
         setDocumentTitle(typeof payload === "string" ? payload.slice(0, 200) : "");
+        return;
+      }
+      if (channel === "openfic:assistant-availability") {
+        setAssistantAvailable(payload !== false);
         return;
       }
       if (channel === "openfic:socket-diagnostic" && isSocketDiagnosticPayload(payload)) {
@@ -658,6 +667,11 @@ export function App() {
     frontendWebview?.send("openfic:toggle-sidebar", "toggle");
   };
 
+  /** 标题栏 AI 按钮：折叠/展开写作页右侧的 AI 对话面板。 */
+  const handleToggleAssistant = () => {
+    frontendWebview?.send("openfic:toggle-assistant", "toggle");
+  };
+
   useEffect(() => {
     if (shellState !== "frontend") return;
     let cancelled = false;
@@ -699,6 +713,8 @@ export function App() {
         onGoForward={() => handleWebviewNavigation("forward")}
         documentTitle={documentTitle}
         onToggleSidebar={handleToggleSidebar}
+        onToggleAssistant={handleToggleAssistant}
+        showAssistantToggle={assistantAvailable}
       />
       {/*
         预挂载后启动页不再可见，但首次安装或版本更新时后端获取/安装可能需要数分钟。

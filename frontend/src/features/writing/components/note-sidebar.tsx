@@ -53,6 +53,8 @@ interface NoteSidebarProps {
   onAddToConversation?: (markup: string) => void;
   isAgentLocked?: boolean;
   compact?: boolean;
+  /** 由父级（如独立笔记页）控制的当前选中笔记，用于同步高亮 */
+  selectedNoteId?: string | null;
 }
 
 export function NoteSidebar({
@@ -60,6 +62,7 @@ export function NoteSidebar({
   onNoteSelect,
   onAddToConversation,
   isAgentLocked = false,
+  selectedNoteId = null,
 }: NoteSidebarProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -88,9 +91,14 @@ export function NoteSidebar({
     type: "category" | "note";
     title: string;
   } | null>(null);
-  const [currentNoteId, setCurrentNoteId] = useState<string | null>(null);
+  const [currentNoteId, setCurrentNoteId] = useState<string | null>(selectedNoteId);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [noteImportOpen, setNoteImportOpen] = useState(false);
+
+  // 父级控制选中项（如进入独立笔记页时恢复上次打开的笔记）时同步高亮
+  useEffect(() => {
+    setCurrentNoteId(selectedNoteId);
+  }, [selectedNoteId]);
 
   const [contentSearchOpen, setContentSearchOpen] = useState(false);
   const [contentSearchExpanded, setContentSearchExpanded] = useState(false);

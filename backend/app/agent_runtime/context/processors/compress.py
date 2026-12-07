@@ -9,9 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent_runtime.context.errors import ContextBuildError
 from app.agent_runtime.context.types import ContextMessage
+from app.agent_runtime.setting_keys import SETTING_KEY_COMPRESS_SYSTEM_PROMPTS
 from app.storage.repos import setting_repo
-
-SETTING_KEY_COMPRESS_SYSTEM_PROMPTS = "compress_system_prompts"
 
 _SYSTEM_JOIN_SEPARATOR = "\n\n"
 

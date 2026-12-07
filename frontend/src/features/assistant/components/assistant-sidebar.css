@@ -1518,7 +1518,12 @@
   border-radius: 8px;
   background: var(--color-background);
   cursor: pointer;
-  transition: all 0.2s ease;
+  /* 只过渡会变化的属性：transition: all 会让列表里多张卡片在快速划过时
+     背景与阴影互相叠加滞后，形成「延迟黑影」。 */
+  transition:
+    border-color 0.12s ease,
+    background-color 0.12s ease,
+    box-shadow 0.12s ease;
 }
 
 .task-list-item:hover {

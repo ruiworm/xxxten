@@ -120,6 +120,8 @@ async def create(
     presence_penalty: float | None = DEFAULT_PRESENCE_PENALTY,
     repetition_penalty: float | None = DEFAULT_REPETITION_PENALTY,
     max_tokens: int | None = None,
+    thinking: str = "",
+    extra_params: str = "",
     context_length: int = DEFAULT_CONTEXT_LENGTH,
     input_price: float = 0.0,
     output_price: float = 0.0,
@@ -165,6 +167,8 @@ async def create(
         presence_penalty=presence_penalty,
         repetition_penalty=repetition_penalty,
         max_tokens=max_tokens,
+        thinking=thinking,
+        extra_params=extra_params,
         context_length=context_length,
         input_price=input_price,
         output_price=output_price,
@@ -195,6 +199,8 @@ async def update(
     presence_penalty: float | None = None,
     repetition_penalty: float | None = None,
     max_tokens: int | None = None,
+    thinking: str | None = None,
+    extra_params: str | None = None,
     context_length: int | None = None,
     input_price: float | None = None,
     output_price: float | None = None,
@@ -259,6 +265,10 @@ async def update(
         model.repetition_penalty = repetition_penalty
     if max_tokens is not None:
         model.max_tokens = max_tokens
+    if thinking is not None:
+        model.thinking = thinking
+    if extra_params is not None:
+        model.extra_params = extra_params
     if context_length is not None:
         model.context_length = context_length
     if input_price is not None:

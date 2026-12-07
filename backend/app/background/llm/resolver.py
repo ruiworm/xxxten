@@ -118,6 +118,8 @@ async def resolve_background_llm(
                 presence_penalty=model.presence_penalty,
                 repetition_penalty=model.repetition_penalty,
                 reasoning_effort=reasoning_effort,
+                thinking=getattr(model, "thinking", ""),
+                extra_params=getattr(model, "extra_params", ""),
                 request_timeout=int(settings.llm_request_timeout),
             )
         ),

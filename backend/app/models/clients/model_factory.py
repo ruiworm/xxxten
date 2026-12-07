@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 from langchain_core.language_models import LanguageModelInput
 from langchain_core.messages import BaseMessage
 from langchain_core.runnables import Runnable
+from loguru import logger
 
 from app.core.ids import generate_id
 from app.core.utils.tiktoken import seed_bundled_encodings
@@ -25,6 +26,16 @@ from app.models.clients.model_params import (
     is_non_default,
     normalize_reasoning_effort,
     with_default,
+)
+from app.models.clients.provider_tuning import (
+    OUTPUT_CAP_KEYS,
+    THINKING_FOLLOW,
+    THINKING_OFF,
+    THINKING_ON,
+    normalize_thinking,
+    parse_extra_params,
+    resolve_provider_family,
+    thinking_params,
 )
 from app.models.helpers.openrouter_attribution import (
     OPENROUTER_APP_CATEGORIES,
@@ -54,6 +65,8 @@ class ModelConfig:
     presence_penalty: float | None = DEFAULT_PRESENCE_PENALTY
     repetition_penalty: float | None = DEFAULT_REPETITION_PENALTY
     reasoning_effort: ReasoningEffortInput | None = None
+    thinking: str = THINKING_FOLLOW
+    extra_params: str = ""
     llm_connect_timeout: float | None = None
     llm_chunk_timeout: float | None = None
     llm_request_timeout: float | None = None
@@ -61,6 +74,7 @@ class ModelConfig:
     def __post_init__(self) -> None:
         if self.reasoning_effort == "off":
             self.reasoning_effort = "auto"
+        self.thinking = normalize_thinking(self.thinking)
         self.temperature = with_default(self.temperature, DEFAULT_TEMPERATURE)
         self.top_p = with_default(self.top_p, DEFAULT_TOP_P)
         self.top_k = with_default(self.top_k, DEFAULT_TOP_K)
@@ -159,6 +173,58 @@ def _update_http_client_headers(client: Any, headers: dict[str, str]) -> None:
         client_headers.update(headers)
 
 
+#: 额外请求参数里不允许出现的键：这些由调用方掌握，用户覆盖会破坏协议
+#: 或绕过上下文预算。
+_RESERVED_EXTRA_KEYS: frozenset[str] = frozenset(
+    {"model", "messages", "stream", "stream_options", "tools", "tool_choice", "n"} | set(OUTPUT_CAP_KEYS)
+)
+
+
+def _openrouter_reasoning(
+    config: ModelConfig, reasoning_effort: ReasoningEffort | None
+) -> dict[str, Any] | None:
+    """OpenRouter 用 ``reasoning`` 对象表达思考意图，与国内字段名不同。"""
+    if config.thinking == THINKING_OFF:
+        return {"enabled": False}
+    if config.thinking == THINKING_ON:
+        return {"effort": reasoning_effort} if reasoning_effort else {"enabled": True}
+    return {"effort": reasoning_effort} if reasoning_effort else None
+
+
+def _tuning_extra_body(config: ModelConfig) -> dict[str, Any]:
+    """把思考开关与额外请求参数翻译成该供应商能接受的请求体字段。
+
+    思路与 Anthropic / Gemini 那几家的参数翻译一致：只做字段名适配，
+    不改提示词、不做业务判断。表里没有的供应商不下发任何思考字段（返回空）。
+    """
+    family = resolve_provider_family(config.provider_type, config.base_url)
+    body: dict[str, Any] = {}
+
+    if config.thinking in {THINKING_ON, THINKING_OFF}:
+        translated = thinking_params(family, config.thinking == THINKING_ON)
+        if translated:
+            body.update(translated)
+
+    try:
+        extra = parse_extra_params(config.extra_params)
+    except ValueError:
+        # 入库前已校验；走到这里说明是手工改库或历史脏数据，跳过而不是打断对话。
+        logger.warning(
+            "忽略非法的额外请求参数（供应商 {}）：{}",
+            config.provider_type,
+            config.extra_params[:200],
+        )
+        extra = {}
+
+    for key, value in extra.items():
+        if key in _RESERVED_EXTRA_KEYS:
+            logger.warning("额外请求参数中的 {} 由调用方掌握，已忽略", key)
+            continue
+        body[key] = value
+
+    return body
+
+
 def _openai_compatible_kwargs(
     config: ModelConfig, *, base_url: str | None = None
 ) -> dict[str, Any]:
@@ -190,6 +256,7 @@ def _openai_compatible_kwargs(
         )
         if is_non_default(value, default)
     }
+    extra_body.update(_tuning_extra_body(config))
     if extra_body:
         kwargs["extra_body"] = extra_body
     return kwargs
@@ -275,6 +342,9 @@ def create_chat_model(config: ModelConfig) -> Runnable[LanguageModelInput, BaseM
             ) -> dict[str, Any]:
                 payload = super()._get_request_payload(input_, stop=stop, **kwargs)
                 patch_deepseek_reasoning_payload(input_, payload)
+                tuning = _tuning_extra_body(config)
+                if tuning:
+                    payload.update(tuning)
                 return payload
 
         return ChatDeepSeekWithReasoningPayload(**_compact_kwargs(
@@ -334,7 +404,7 @@ def create_chat_model(config: ModelConfig) -> Runnable[LanguageModelInput, BaseM
             presence_penalty=_non_default(
                 config.presence_penalty, DEFAULT_PRESENCE_PENALTY
             ),
-            reasoning={"effort": reasoning_effort} if reasoning_effort else None,
+            reasoning=_openrouter_reasoning(config, reasoning_effort),
             max_retries=0,
             timeout=int(_request_timeout(config)[1] * 1000),
         ))

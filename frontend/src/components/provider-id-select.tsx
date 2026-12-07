@@ -19,6 +19,10 @@ export interface ProviderIdSelectProps {
   providers: ModelProviderCatalogProvider[];
   placeholder: string;
   disabled?: boolean;
+  /** 是否把 ChatGPT 订阅登录（openai-codex）作为内置选项追加。默认保留。 */
+  includeCodex?: boolean;
+  /** 是否按名称排序。调用方若已按业务顺序排好可传 false。 */
+  sortOptions?: boolean;
 }
 
 interface ProviderIdSelectOption {
@@ -70,6 +74,8 @@ export function ProviderIdSelect({
   providers,
   placeholder,
   disabled = false,
+  includeCodex = true,
+  sortOptions = true,
 }: ProviderIdSelectProps) {
   const { t } = useTranslation();
   const { isMobile } = useAppShell();
@@ -78,21 +84,30 @@ export function ProviderIdSelect({
   const [isListReady, setIsListReady] = useState(false);
   const listReadyFrameRef = useRef<number | null>(null);
   const categories = useMemo<ProviderIdSelectCategory[]>(() => {
-    const builtinOptions = providers
+    const baseOptions = providers
       .filter((provider) => provider.providerType !== "openai-codex")
       .map((provider) => ({
         value: provider.providerType,
         label: provider.displayName,
         iconPath: provider.iconPath,
-      }))
-      .concat({
-        value: "openai-codex",
-        label: getProviderDisplayName("openai-codex"),
-        iconPath:
-          providers.find((provider) => provider.providerType === "openai")?.iconPath ??
-          OPENAI_ICON_PATH,
-      })
-      .sort((left, right) => left.label.localeCompare(right.label));
+      }));
+
+    const mergedOptions = includeCodex
+      ? [
+          ...baseOptions,
+          {
+            value: "openai-codex",
+            label: getProviderDisplayName("openai-codex"),
+            iconPath:
+              providers.find((provider) => provider.providerType === "openai")?.iconPath ??
+              OPENAI_ICON_PATH,
+          },
+        ]
+      : baseOptions;
+
+    const builtinOptions = sortOptions
+      ? mergedOptions.sort((left, right) => left.label.localeCompare(right.label, "zh-CN"))
+      : mergedOptions;
     const customOptions = CUSTOM_PROVIDER_OPTIONS.filter(
       (option) => !builtinOptions.some((builtinOption) => builtinOption.value === option.value),
     );
@@ -103,7 +118,7 @@ export function ProviderIdSelect({
     ];
 
     return providerCategories.filter((category) => category.options.length > 0);
-  }, [providers, t]);
+  }, [providers, t, includeCodex, sortOptions]);
   const options = useMemo(() => categories.flatMap((category) => category.options), [categories]);
   const selectedOption = options.find((option) => option.value === value);
   const visibleCategories = useMemo(() => {
